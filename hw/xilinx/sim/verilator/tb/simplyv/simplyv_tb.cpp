@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: Verilator testbench of the embedded SoC (simplyv_sim_wrapper).
 //              Holds the core in reset, loads the program into BRAM_0 through the AXI
 //              master VIP (as load_binary does on the FPGA), releases the core reset and

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+# Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 # Description: local CI. Config flow unit tests, then the embedded SoC tests on Verilator:
 #              every core with the Xilinx crossbar, ibex with the custom one too.
 #              cv64a6_ara runs hello_world only, SIM_CI_FULL=1 runs its full suite.

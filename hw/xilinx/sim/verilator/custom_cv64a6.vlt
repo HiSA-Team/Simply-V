@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: Verilator configuration for the sources of custom_cv64a6.
 //              unread.sv drives its input, for Vivado not to treat it as a black box. The
 //              waiver matches the message: the lint_on in the file ends a file-wide one.

@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: UART 8N1 VIP for the Verilator testbench, one step per testbench tick.
 //              UartRx decodes uart_tx_o, sampling each bit at the middle of its period;
 //              UartTx serialises a string onto uart_rx_i. The bit period, in ticks,

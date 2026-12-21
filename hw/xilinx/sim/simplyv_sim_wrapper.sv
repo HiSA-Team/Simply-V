@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: Simulation wrapper of the embedded SoC, shared by every backend.
 //              simplyv is built with VERIFICATION: the testbench drives the clocks,
 //              the PLL lock, the core reset (in place of the VIO) and the AXI port

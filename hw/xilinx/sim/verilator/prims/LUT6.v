@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: Verilator model of the LUT6 primitive for the Xilinx IP netlists: 0/1 only
 
 module LUT6 #(
