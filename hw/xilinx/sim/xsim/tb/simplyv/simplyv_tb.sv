@@ -25,11 +25,16 @@ module simplyv_tb;
     localparam string PROMPT = "Please enter a string";
 
     // One clock in simulation: every clock pin is driven by clk
-    logic clk = 1'b0, locked = 1'b0, vio_resetn = 1'b0;
-    logic uart_tx, uart_rx = 1'b1;
+    logic clk        = 1'b0;
+    logic locked     = 1'b0;
+    logic vio_resetn = 1'b0;
+    logic uart_tx;
+    logic uart_rx    = 1'b1;
     logic [GPIO_IN_WIDTH-1:0]  gpio_in = '0;
     logic [GPIO_OUT_WIDTH-1:0] gpio_out;
-    always #25 clk = ~clk;
+    always begin
+        #25 clk = ~clk;
+    end
 
     /////////
     // DUT //
@@ -93,33 +98,75 @@ module simplyv_tb;
     /////////
     // VIP //
     /////////
-    typedef axi_mst_agent #(0, AW, 32, 32, IW, IW, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1) mst_t;
+    typedef axi_mst_agent #(
+        .C_AXI_PROTOCOL    ( 0  ),
+        .C_AXI_ADDR_WIDTH  ( AW ),
+        .C_AXI_WDATA_WIDTH ( 32 ),
+        .C_AXI_RDATA_WIDTH ( 32 ),
+        .C_AXI_WID_WIDTH   ( IW ),
+        .C_AXI_RID_WIDTH   ( IW )
+    ) mst_t;
     mst_t mst;
 
     axi_vip_v1_1_19_top #(
-        .C_AXI_PROTOCOL(0), .C_AXI_INTERFACE_MODE(0), .C_AXI_ADDR_WIDTH(AW), .C_AXI_WDATA_WIDTH(32),
-        .C_AXI_RDATA_WIDTH(32), .C_AXI_WID_WIDTH(IW), .C_AXI_RID_WIDTH(IW)
+        .C_AXI_PROTOCOL       ( 0  ),
+        .C_AXI_INTERFACE_MODE ( 0  ),
+        .C_AXI_ADDR_WIDTH     ( AW ),
+        .C_AXI_WDATA_WIDTH    ( 32 ),
+        .C_AXI_RDATA_WIDTH    ( 32 ),
+        .C_AXI_WID_WIDTH      ( IW ),
+        .C_AXI_RID_WIDTH      ( IW )
     ) vip (
-        .aclk(clk), .aclken(1'b1), .aresetn(locked),
-        .m_axi_awid(jtag_axi_awid), .m_axi_awaddr(jtag_axi_awaddr), .m_axi_awlen(jtag_axi_awlen),
-        .m_axi_awsize(jtag_axi_awsize), .m_axi_awburst(jtag_axi_awburst), .m_axi_awlock(jtag_axi_awlock),
-        .m_axi_awcache(jtag_axi_awcache), .m_axi_awprot(jtag_axi_awprot), .m_axi_awregion(jtag_axi_awregion),
-        .m_axi_awqos(jtag_axi_awqos), .m_axi_awvalid(jtag_axi_awvalid), .m_axi_awready(jtag_axi_awready),
-        .m_axi_wdata(jtag_axi_wdata), .m_axi_wstrb(jtag_axi_wstrb), .m_axi_wlast(jtag_axi_wlast),
-        .m_axi_wvalid(jtag_axi_wvalid), .m_axi_wready(jtag_axi_wready), .m_axi_bid(jtag_axi_bid),
-        .m_axi_bresp(jtag_axi_bresp), .m_axi_bvalid(jtag_axi_bvalid), .m_axi_bready(jtag_axi_bready),
-        .m_axi_arid(jtag_axi_arid), .m_axi_araddr(jtag_axi_araddr), .m_axi_arlen(jtag_axi_arlen),
-        .m_axi_arsize(jtag_axi_arsize), .m_axi_arburst(jtag_axi_arburst), .m_axi_arlock(jtag_axi_arlock),
-        .m_axi_arcache(jtag_axi_arcache), .m_axi_arprot(jtag_axi_arprot), .m_axi_arregion(jtag_axi_arregion),
-        .m_axi_arqos(jtag_axi_arqos), .m_axi_arvalid(jtag_axi_arvalid), .m_axi_arready(jtag_axi_arready),
-        .m_axi_rid(jtag_axi_rid), .m_axi_rdata(jtag_axi_rdata), .m_axi_rresp(jtag_axi_rresp),
-        .m_axi_rlast(jtag_axi_rlast), .m_axi_rvalid(jtag_axi_rvalid), .m_axi_rready(jtag_axi_rready)
+        .aclk           ( clk               ),
+        .aclken         ( 1'b1              ),
+        .aresetn        ( locked            ),
+        .m_axi_awid     ( jtag_axi_awid     ),
+        .m_axi_awaddr   ( jtag_axi_awaddr   ),
+        .m_axi_awlen    ( jtag_axi_awlen    ),
+        .m_axi_awsize   ( jtag_axi_awsize   ),
+        .m_axi_awburst  ( jtag_axi_awburst  ),
+        .m_axi_awlock   ( jtag_axi_awlock   ),
+        .m_axi_awcache  ( jtag_axi_awcache  ),
+        .m_axi_awprot   ( jtag_axi_awprot   ),
+        .m_axi_awregion ( jtag_axi_awregion ),
+        .m_axi_awqos    ( jtag_axi_awqos    ),
+        .m_axi_awvalid  ( jtag_axi_awvalid  ),
+        .m_axi_awready  ( jtag_axi_awready  ),
+        .m_axi_wdata    ( jtag_axi_wdata    ),
+        .m_axi_wstrb    ( jtag_axi_wstrb    ),
+        .m_axi_wlast    ( jtag_axi_wlast    ),
+        .m_axi_wvalid   ( jtag_axi_wvalid   ),
+        .m_axi_wready   ( jtag_axi_wready   ),
+        .m_axi_bid      ( jtag_axi_bid      ),
+        .m_axi_bresp    ( jtag_axi_bresp    ),
+        .m_axi_bvalid   ( jtag_axi_bvalid   ),
+        .m_axi_bready   ( jtag_axi_bready   ),
+        .m_axi_arid     ( jtag_axi_arid     ),
+        .m_axi_araddr   ( jtag_axi_araddr   ),
+        .m_axi_arlen    ( jtag_axi_arlen    ),
+        .m_axi_arsize   ( jtag_axi_arsize   ),
+        .m_axi_arburst  ( jtag_axi_arburst  ),
+        .m_axi_arlock   ( jtag_axi_arlock   ),
+        .m_axi_arcache  ( jtag_axi_arcache  ),
+        .m_axi_arprot   ( jtag_axi_arprot   ),
+        .m_axi_arregion ( jtag_axi_arregion ),
+        .m_axi_arqos    ( jtag_axi_arqos    ),
+        .m_axi_arvalid  ( jtag_axi_arvalid  ),
+        .m_axi_arready  ( jtag_axi_arready  ),
+        .m_axi_rid      ( jtag_axi_rid      ),
+        .m_axi_rdata    ( jtag_axi_rdata    ),
+        .m_axi_rresp    ( jtag_axi_rresp    ),
+        .m_axi_rlast    ( jtag_axi_rlast    ),
+        .m_axi_rvalid   ( jtag_axi_rvalid   ),
+        .m_axi_rready   ( jtag_axi_rready   )
     );
 
     ////////////////
     // UART, GPIO //
     ////////////////
-    string captured = "", golden = "", stimulus = "";
+    string captured = "";
+    string golden   = "";
+    string stimulus = "";
     bit passed = 1'b0;
 
     function automatic bit ends_with(string s, string suffix);
@@ -130,29 +177,45 @@ module simplyv_tb;
     initial forever begin
         byte c;
         @(negedge uart_tx);
-        repeat (CPB / 2) @(posedge clk);
-        if (uart_tx) continue;
+        repeat (CPB / 2) begin
+            @(posedge clk);
+        end
+        if (uart_tx) begin
+            continue;
+        end
         for (int i = 0; i < 8; i++) begin
-            repeat (CPB) @(posedge clk);
+            repeat (CPB) begin
+                @(posedge clk);
+            end
             c[i] = uart_tx;
         end
-        repeat (CPB) @(posedge clk);
+        repeat (CPB) begin
+            @(posedge clk);
+        end
         captured = {captured, string'(c)};
         passed |= ends_with(captured, golden);
-        if (stimulus.len() && ends_with(captured, PROMPT))
-            fork send(stimulus); join_none
+        if (stimulus.len() && ends_with(captured, PROMPT)) begin
+            fork
+                send(stimulus);
+            join_none
+        end
     end
 
     task automatic send(string s);
-        foreach (s[k])
+        foreach (s[k]) begin
             for (int i = 0; i < 10; i++) begin
                 uart_rx <= i == 0 ? 1'b0 : i == 9 ? 1'b1 : s[k][i-1];
-                repeat (CPB) @(posedge clk);
+                repeat (CPB) begin
+                    @(posedge clk);
+                end
             end
+        end
     endtask
 
     initial forever begin
-        repeat (GPIO_TOGGLE_PERIOD) @(posedge clk);
+        repeat (GPIO_TOGGLE_PERIOD) begin
+            @(posedge clk);
+        end
         gpio_in[0] <= ~gpio_in[0];
     end
 
@@ -165,15 +228,21 @@ module simplyv_tb;
     function automatic bytes_t read_bytes(string path);
         int fd = $fopen(path, "rb");
         int c;
-        if (!fd) $fatal(1, "[EMB] cannot open %s", path);
-        while ((c = $fgetc(fd)) != -1) read_bytes.push_back(c);
+        if (!fd) begin
+            $fatal(1, "[EMB] cannot open %s", path);
+        end
+        while ((c = $fgetc(fd)) != -1) begin
+            read_bytes.push_back(c);
+        end
         $fclose(fd);
     endfunction
 
     function automatic string read_file(string path);
         bytes_t b = read_bytes(path);
         read_file = "";
-        foreach (b[i]) read_file = {read_file, string'(b[i])};
+        foreach (b[i]) begin
+            read_file = {read_file, string'(b[i])};
+        end
     endfunction
 
     // One little-endian word per single-beat write, ascending addresses (jtag2axi_load_binary.tcl)
@@ -181,14 +250,18 @@ module simplyv_tb;
         axi_transaction wr;
         for (int i = 0; i < image.size(); i += 4) begin
             bit [31:0] w = '0;
-            for (int b = 0; b < 4 && i + b < image.size(); b++) w[8*b +: 8] = image[i + b];
+            for (int b = 0; b < 4 && i + b < image.size(); b++) begin
+                w[8*b +: 8] = image[i + b];
+            end
             wr = mst.wr_driver.create_transaction("load");
             wr.set_write_cmd(i, XIL_AXI_BURST_TYPE_INCR, 0, 0, XIL_AXI_SIZE_4BYTE);
             wr.set_data_block(w);
             wr.set_driver_return_item_policy(XIL_AXI_PAYLOAD_RETURN);
             mst.wr_driver.send(wr);
             mst.wr_driver.wait_rsp(wr);
-            if (wr.get_bresp() != XIL_AXI_RESP_OKAY) $fatal(1, "[EMB] load: bresp %0d @%h", wr.get_bresp(), i);
+            if (wr.get_bresp() != XIL_AXI_RESP_OKAY) begin
+                $fatal(1, "[EMB] load: bresp %0d @%h", wr.get_bresp(), i);
+            end
         end
     endtask
 
@@ -196,22 +269,31 @@ module simplyv_tb;
         string path;
         bytes_t image;
         automatic longint cycles = 0;
-        if (!$value$plusargs("BIN=%s", path)) $fatal(1, "[EMB] +BIN missing");
+        if (!$value$plusargs("BIN=%s", path)) begin
+            $fatal(1, "[EMB] +BIN missing");
+        end
         image = read_bytes(path);
-        if (!$value$plusargs("GOLDEN=%s", path)) $fatal(1, "[EMB] +GOLDEN missing");
+        if (!$value$plusargs("GOLDEN=%s", path)) begin
+            $fatal(1, "[EMB] +GOLDEN missing");
+        end
         golden = read_file(path);
         // scanf("%s") ends the token on whitespace: send exactly one '\n'
         if ($value$plusargs("STIMULUS=%s", path)) begin
             stimulus = read_file(path);
-            while (stimulus.len() && (stimulus[stimulus.len()-1] inside {"\n", "\r"}))
+            while (stimulus.len() && (stimulus[stimulus.len()-1] inside {"\n", "\r"})) begin
                 stimulus = stimulus.substr(0, stimulus.len() - 2);
+            end
             stimulus = {stimulus, "\n"};
         end
 
         mst = new("mst", vip.IF);
-        repeat (32) @(posedge clk);
+        repeat (32) begin
+            @(posedge clk);
+        end
         locked <= 1'b1;
-        repeat (16) @(posedge clk);
+        repeat (16) begin
+            @(posedge clk);
+        end
         mst.start_master();
         load(image);
         $display("[EMB] loaded %0d bytes at %t", image.size(), $time);

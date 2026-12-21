@@ -1,0 +1,7 @@
+// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Description: Verilator configuration for the sources of custom_cv64a6.
+//              unread.sv drives its input, for Vivado not to treat it as a black box. The
+//              waiver matches the message: the lint_on in the file ends a file-wide one.
+
+`verilator_config
+lint_off -rule ASSIGNIN -file "*/custom_cv64a6_unread.sv" -match "*'d_i'*"

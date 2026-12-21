@@ -135,8 +135,10 @@ def parse_args():
 	# Simulation outputs
 	# =====================
 	parser.add_argument("--sim_flist", help="Output simulation filelist (.f)")
-	parser.add_argument("--sim_siminc_dir", help="Output sim-only include dir (prelude + renamed unit wrappers)")
+	parser.add_argument("--sim_siminc_dir", help="Output sim-only include dir (prelude)")
 	parser.add_argument("--sim_ips", default="", help="Xilinx IPs of the simulated DUT (space-separated)")
+	parser.add_argument("--sim_units", default="", help="Custom IPs of the simulated DUT (space-separated)")
+	parser.add_argument("--sim_macros", default="", help="Macros defined by the simulators (space-separated)")
 
 	# =====================
 	# Dump output
@@ -308,7 +310,7 @@ def main(logger):
 				"config_sim requires --sim_flist and --sim_siminc_dir"
 			)
 
-		system.config_sim(args.sim_flist, args.sim_siminc_dir, args.sim_ips.split())
+		system.config_sim(args.sim_flist, args.sim_siminc_dir, args.sim_ips.split(), args.sim_units.split(), args.sim_macros.split())
 		outputs = [args.sim_flist, args.sim_siminc_dir]
 		logger.simplyv_info("Simulation configs succesfully generated!")
 		logger.simplyv_info("Simulation output files: " + str(outputs))

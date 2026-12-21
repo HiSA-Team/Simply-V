@@ -31,14 +31,23 @@ CORE_SELECTOR_cv64a6     := CORE_CV64A6
 CORE_SELECTOR_cv64a6_ara := CORE_CV64A6_ARA
 PYTHON ?= python3
 
-# Xilinx IPs of the DUT: the embedded xlnx_* without the ones the VERIFICATION seam removes
-# (JTAG2AXI, VIO, clk_wiz), the clock converters (single clock in simulation), the 64-to-32
-# dwidth converter (hand-written model) and the IPs of the MicroBlaze-V cores, which are not
-# simulated (the cores, their debug modules and the AXI-Lite to AXI4 converter in rv_socket)
+# Xilinx IPs of the DUT as netlists: the embedded xlnx_* without the ones the VERIFICATION seam
+# removes (JTAG2AXI, VIO, clk_wiz), the clock converters (single clock in simulation), the
+# 64-to-32 dwidth converter (64-bit SoCs only, from its plaintext sources: see sim_ips) and the
+# IPs of the MicroBlaze-V cores, which are not simulated (the cores, their debug modules and
+# the AXI-Lite to AXI4 converter in rv_socket). They are not built: never instantiated in the
+# simulated design
 SIM_IP_LIST := $(filter-out xlnx_jtag_axi xlnx_vio xlnx_clk_wiz xlnx_axi_d%_clock_converter \
 	xlnx_axi_dwidth_64_to_32_converter xlnx_axilite_to_axi4_d32_converter xlnx_microblazev_rv% \
 	xlnx_microblaze_debug_module_v xlnx_dual_microblaze_debug_module_v, \
 	$(filter xlnx_%,${IP_LIST}))
+
+# Custom IPs of the DUT, from the config: the core, the SoC units and the debug module, included
+# for every core as in synthesis: rv_socket instantiates it where the core supports it. Only
+# the one of XLEN: the other is never instantiated. Each one is simulated from the fileset
+# Vivado packaged for it, with its names prefixed with the IP name (config_sim)
+SIM_CORE_UNIT := $(strip $(foreach c,ibex cv32e40p picorv32 cv64a6 cv64a6_ara,$(if $(filter ${CORE_SELECTOR_$(c)},${CORE_SELECTOR}),custom_$(c))))
+SIM_UNITS     := ${SIM_CORE_UNIT} custom_axi_from_mem custom_clint custom_rv_plic custom_rv${XLEN}_dbg_bscane
 
 # Two makes: the first regenerates the config from the CSVs with the simulation overlay, the
 # second re-reads config.mk. The tracked files the regen rewrites are saved before and
@@ -56,8 +65,9 @@ MAX_VIVADO_INSTANCES ?= 4
 sim_ip_sync = for c in ${XILINX_IPS_ROOT}/*/xlnx_*/config.tcl; do \
 	s=${XILINX_ROOT}/ips/$$(basename $$(dirname $$c)).xci; t=$${s%.xci}.tcl; \
 	[ -f $$s ] && [ -f $$t ] || continue; \
-	if ! [ $$s -nt $$t ] && cmp -s $$c $$t; then touch -r $$s $$c; else touch $$c; fi; done
+	if ! [ $$s -nt $$t ] && sed '1{/^. XILINX_PART_NUMBER /d}' $$t | cmp -s $$c -; then touch -r $$s $$c; else touch $$c; fi; done
 sim:
+	@[ "${SIMPLYV_PROFILE}" = embedded ] || { echo "[sim] SIMPLYV_PROFILE=${SIMPLYV_PROFILE}: only the embedded profile is simulated"; exit 1; }
 	@[ -f ${TEST_GOLDEN} ] || { echo "[sim] unknown TEST=${TEST}: no ${TEST_GOLDEN}"; exit 1; }
 	mkdir -p ${XILINX_SIM_BUILD_DIR}
 	exec 9>${SIM_LOCK}; \
@@ -67,13 +77,27 @@ sim:
 		echo "[sim] restoring the config saved by an interrupted run"; restore || exit 1; fi; \
 	tar -C ${SIMPLYV_ROOT_DIR} -cf ${SIM_CFG_BACKUP}.tmp ${SIM_CFG_FILES} || exit 1; \
 	mv ${SIM_CFG_BACKUP}.tmp ${SIM_CFG_BACKUP}; \
-	trap restore EXIT; trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP; \
-	${MAKE} sim_config_regen && ${sim_ip_sync} && \
-	${MAKE} -j ${MAX_VIVADO_INSTANCES} ips IP_LIST="${SIM_IP_LIST}" && ${MAKE} sim_${BACKEND}
+	trap restore EXIT; \
+	trap 'exit 130' INT; \
+	trap 'exit 143' TERM; \
+	trap 'exit 129' HUP; \
+	${MAKE} sim_config_regen && ${sim_ip_sync} && ${MAKE} sim_units_check && \
+	${MAKE} -j ${MAX_VIVADO_INSTANCES} sim_ips && ${MAKE} sim_config_flist && ${MAKE} sim_${BACKEND}
+
+# The custom IPs of the regenerated config are packaged from the fetched sources of their units
+sim_units_check:
+	@[ -n "${SIM_CORE_UNIT}" ] || { echo "[sim] ${CORE_SELECTOR} has no simulation cone"; exit 1; }
+	@for u in ${SIM_UNITS}; do \
+		[ -d ${HW_UNITS_ROOT}/$$u/rtl ] || { echo "[sim] $$u has no rtl/: run make units first"; exit 1; }; done
+
+# IPs of the regenerated config: the Xilinx netlists, the custom IPs and, on the 64-bit SoCs,
+# the 64-to-32 dwidth converter
+sim_ips: $(addprefix ips/,$(addsuffix .xci,${SIM_IP_LIST} ${SIM_UNITS} $(if $(filter 64,${XLEN}),xlnx_axi_dwidth_64_to_32_converter)))
 
 # Simulation overlay on the user CSVs: every MBUS slave on the main clock (one clock in
 # simulation, no PBUS clock converter), plus the CORE= and XBAR_IMPL= overrides. CORE= also
-# sets what sys_parser requires: VIO_RESETN_DEFAULT=0 on picorv32, XLEN=64 on the CVA6 cores
+# sets what sys_parser requires: VIO_RESETN_DEFAULT=0 on picorv32, the XLEN of the core and
+# PHYSICAL_ADDR_WIDTH=32 on the 32-bit cores
 SIM_SYSTEM_CSV := ${XILINX_SIM_BUILD_DIR}/config_system.csv
 comma := ,
 SIM_MBUS_CSV   := ${XILINX_SIM_BUILD_DIR}/config_mbus.csv
@@ -86,12 +110,23 @@ sim_config_regen:
 		-e '$(if $(filter command line,$(origin XBAR_IMPL)),s/^XBAR_IMPL.*/XBAR_IMPL$(comma)${XBAR_IMPL}/)' \
 		-e '$(if $(filter picorv32,${CORE}),s/^VIO_RESETN_DEFAULT.*/VIO_RESETN_DEFAULT$(comma)0/)' \
 		-e '$(if $(filter cv64a6 cv64a6_ara,${CORE}),s/^XLEN.*/XLEN$(comma)64/)' \
+		-e '$(if $(filter ibex cv32e40p picorv32,${CORE}),s/^XLEN.*/XLEN$(comma)32/)' \
+		-e '$(if $(filter ibex cv32e40p picorv32,${CORE}),s/^PHYSICAL_ADDR_WIDTH.*/PHYSICAL_ADDR_WIDTH$(comma)32/)' \
 		${CONFIG_ROOT}/configs/common/config_system.csv > ${SIM_SYSTEM_CSV}
 	sed "/^RANGE_CLOCK_DOMAINS/s/MBUS_[0-9]*/$$(sed -n 's/^MAIN_CLOCK_DOMAIN, *//p' ${SIM_SYSTEM_CSV})/g" \
 		${CONFIG_ROOT}/configs/${SIMPLYV_PROFILE}/config_mbus.csv > ${SIM_MBUS_CSV}
-	${MAKE} -C ${CONFIG_ROOT} config_mbus config_pbus config_sw config_xilinx config_sim PYTHON=${PYTHON} \
-		INPUT_SYSTEM_CSV=${SIM_SYSTEM_CSV} INPUT_MBUS_CSV=${SIM_MBUS_CSV} SIM_IPS="${SIM_IP_LIST}"
+	${MAKE} -C ${CONFIG_ROOT} config_mbus config_pbus config_sw config_xilinx PYTHON=${PYTHON} \
+		INPUT_SYSTEM_CSV=${SIM_SYSTEM_CSV} INPUT_MBUS_CSV=${SIM_MBUS_CSV}
 	sed -i 's/C_BAUDRATE {[0-9]*}/C_BAUDRATE {${SIM_UART_BAUD}}/' ${SIM_UART_TCL}
+
+# Filelist of the regenerated config, after the IP builds: config_sim reads the sources of the
+# custom IPs and of the dwidth converter from their builds. SIM_MACROS: the macros the two
+# backends define, which keep their name in the prefixed custom IPs
+sim_config_flist:
+	${MAKE} -C ${CONFIG_ROOT} config_sim PYTHON=${PYTHON} \
+		INPUT_SYSTEM_CSV=${SIM_SYSTEM_CSV} INPUT_MBUS_CSV=${SIM_MBUS_CSV} SIM_IPS="${SIM_IP_LIST}" \
+		SIM_UNITS="${SIM_UNITS}" \
+		SIM_MACROS="$(foreach d,${SIM_DEFINES} VERILATOR SYNTHESIS,$(firstword $(subst =, ,$(d))))"
 
 # Patched unisims for Verilator: the `=== 1'bz` input checks become constants
 SIM_UNISIMS_DIR := ${XILINX_SIM_BUILD_DIR}/unisims
@@ -120,7 +155,6 @@ ${TEST_BIN}: FORCE
 	${MAKE} -C ${SIMPLYV_ROOT_DIR}/sw/SoC/lib/simplyv ${TEST_SW_FLAGS}
 	${MAKE} -C ${TEST_PROG_DIR} bin/${TEST}.bin PROGRAM_NAME=${TEST} EXTRA_MACROS="${TEST_EXTRA_MACROS_${TEST}}" \
 		${TEST_SW_FLAGS} $(if $(filter CORE_PICORV32,${CORE_SELECTOR}),EXTRA_ASFLAGS=-Wa$(comma)--defsym$(comma)CORE_PICORV32=1)
-FORCE:
 
 # Uartlite bit period in ticks of its clock, from its config.tcl: 16x oversampling with the
 # divider rounded as the IP does (CALC_RATIO). Expanded only by the sim recipes
@@ -144,8 +178,11 @@ SIM_MIFS    := $(foreach b,0 1,${XILINX_IPS_ROOT}/common/xlnx_bram_$(b)/build/xl
 # Embedded SoC: Verilator #
 ###########################
 
-# One build per core and crossbar; the netlists need glbl, the patched unisims and, first
-# in the search path, the simplified LUT/FF primitives
+# One build per core and crossbar; the netlists need glbl and the patched unisims; Ara's
+# tc_sram needs xpm_memory. The 0/1-only LUT/FF models of verilator/prims come first in the
+# search path: not needed to compile, but the build is 5 times faster and the run 10 times
+# faster than with the unisims LUT and FDRE/FDSE (measured in sim/README.md).
+# A duplicate module is an error: the custom IPs share no name (config_sim)
 VL_DIR     := ${XILINX_SIM_BUILD_DIR}/verilator/${CORE_SELECTOR}_${XBAR_IMPL}
 # Evaluation threads: one is the fastest on the 32-bit cores
 VL_THREADS ?= 1
@@ -154,10 +191,13 @@ VL_FLAGS   := $(if $(filter CORE_CV64A6_ARA,${CORE_SELECTOR}),-fno-dfg)
 sim_verilator: ${TEST_BIN} ${SIM_UNISIMS_DIR}
 	mkdir -p ${VL_DIR}
 	verilator --cc --exe --build -j 0 -O3 --no-timing --threads ${VL_THREADS} ${VL_FLAGS} -Mdir ${VL_DIR} \
-		-Wno-fatal -Wno-lint -Wno-style -Wno-BLKANDNBLK -Wno-REDEFMACRO -Wno-TIMESCALEMOD -Wno-MODDUP \
+		-Wno-fatal -Werror-MODDUP -Wno-lint -Wno-style -Wno-BLKANDNBLK -Wno-TIMESCALEMOD \
 		-Wno-IEEEMAYDEPRECATE -Wno-SPECIFYIGN -Wno-STMTDLY -Wno-COMBDLY -Wno-UNOPTFLAT -Wno-ENUMVALUE \
-		$(addprefix +define+,${SIM_DEFINES}) --top-module simplyv_sim_wrapper -f ${SIM_FLIST} \
+		$(addprefix +define+,${SIM_DEFINES}) --top-module simplyv_sim_wrapper \
+		${XILINX_SIM_ROOT}/verilator/xlnx_axi_dwidth_64_to_32_converter.vlt \
+		${XILINX_SIM_ROOT}/verilator/custom_cv64a6.vlt -f ${SIM_FLIST} \
 		${XSIM_ROOT}/data/verilog/src/glbl.v ${XSIM_ROOT}/data/ip/xpm/xpm_cdc/hdl/xpm_cdc.sv \
+		$(if $(filter CORE_CV64A6_ARA,${CORE_SELECTOR}),${XSIM_ROOT}/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv) \
 		-y ${XILINX_SIM_ROOT}/verilator/prims -y ${SIM_UNISIMS_DIR} \
 		${XILINX_SIM_ROOT}/verilator/tb/simplyv/simplyv_tb.cpp -CFLAGS "-I${XILINX_SIM_ROOT}/verilator/vip \
 		-DSIM_UART_CYCLES_PER_BIT=${SIM_UART_CYCLES_PER_BIT} -DSIM_MAX_CYCLES=${SIM_MAX_CYCLES}L"
@@ -211,4 +251,4 @@ sim_xsim_%_xbar: ips/xlnx_%_crossbar.xci
 	grep -q 'XBAR\] .* PASS' $*_xbar.log && ! grep -qE 'ERROR|Error|Fatal|FATAL' $*_xbar.log
 
 # PHONIES
-.PHONY: sim_compile_simlib sim_xsim_xbar sim sim_config_regen sim_verilator sim_xsim FORCE
+.PHONY: sim_compile_simlib sim_xsim_xbar sim sim_units_check sim_ips sim_config_regen sim_config_flist sim_verilator sim_xsim FORCE

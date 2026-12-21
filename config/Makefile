@@ -100,7 +100,9 @@ CONFIG_SIM_ARGS = \
 	--config_sim \
 	--sim_flist ${OUTPUT_SIM_FLIST} \
 	--sim_siminc_dir ${OUTPUT_SIM_SIMINC} \
-	--sim_ips "${SIM_IPS}"
+	--sim_ips "${SIM_IPS}" \
+	--sim_units "${SIM_UNITS}" \
+	--sim_macros "${SIM_MACROS}"
 
 
 ###########################

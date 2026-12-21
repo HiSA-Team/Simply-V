@@ -13,8 +13,9 @@ IP_NAMES ?= $(addprefix ips/, $(addsuffix .xci, ${IP_LIST}))
 ips: ${IP_NAMES}
 
 # Common recipe for building IPs
-# ips/<ip>.tcl, written after the ips/<ip>.xci stamp, is a copy of the config.tcl the IP
-# was built from. Both are removed first, so an interrupted build is redone
+# ips/<ip>.tcl, written before the ips/<ip>.xci stamp, holds the part the IP was built for
+# and a copy of the config.tcl it was built from. Both are removed first, so an
+# interrupted build is redone
 define build_ip
 	rm -f $@ $(@:.xci=.tcl);                                 \
 	mkdir -p ${IP_DIR}/build;                                \
@@ -26,9 +27,14 @@ define build_ip
 		-source ${XILINX_IPS_ROOT}/common/tcl/pre_config.tcl \
 		-source ${IP_DIR}/config.tcl                         \
 		-source ${XILINX_IPS_ROOT}/common/tcl/post_config.tcl
+	echo "# XILINX_PART_NUMBER ${XILINX_PART_NUMBER}" > $(@:.xci=.tcl)
+	cat ${IP_DIR}/config.tcl >> $(@:.xci=.tcl)
 	touch $@
-	cp ${IP_DIR}/config.tcl $(@:.xci=.tcl)
 endef
+
+# An IP built for another part is rebuilt
+$(patsubst %.tcl,%.xci,$(shell awk 'FNR == 1 && $$2 == "XILINX_PART_NUMBER" && $$3 != "${XILINX_PART_NUMBER}" {print FILENAME}' ips/*.tcl 2>/dev/null)): FORCE
+FORCE:
 
 # For Xilinx IPs
 ips/xlnx_%.xci: IP_DIR=$(firstword $(shell find ${XILINX_IPS_ROOT} -name 'xlnx_$*'))
@@ -36,8 +42,9 @@ ips/xlnx_%.xci: ${XILINX_IPS_ROOT}/*/xlnx_%/config.tcl
 #	Call common recepie
 	$(build_ip)
 
-# For custom IPs, also depend on RTL wrapper and on the headers packaged by custom_config.tcl
+# For custom IPs, also depend on RTL wrapper, on the headers packaged by custom_config.tcl
+# and on the unit sources (the directory for added and deleted files)
 ips/custom_%.xci: IP_DIR=$(firstword $(shell find ${XILINX_IPS_ROOT} -name 'custom_$*'))
-ips/custom_%.xci: ${XILINX_IPS_ROOT}/*/custom_%/config.tcl ${HW_UNITS_ROOT}/custom_%/custom_top_wrapper.sv ${XILINX_ROOT}/rtl/headers/simplyv_axi.svh ${XILINX_ROOT}/rtl/headers/simplyv_mem.svh
+ips/custom_%.xci: ${XILINX_IPS_ROOT}/*/custom_%/config.tcl ${HW_UNITS_ROOT}/custom_%/custom_top_wrapper.sv ${XILINX_ROOT}/rtl/headers/simplyv_axi.svh ${XILINX_ROOT}/rtl/headers/simplyv_mem.svh ${HW_UNITS_ROOT}/custom_%/rtl ${HW_UNITS_ROOT}/custom_%/rtl/*
 #	Call common recepie
 	$(build_ip)
