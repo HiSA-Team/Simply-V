@@ -1,4 +1,4 @@
-# Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+# Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 # Description:
 #   Class that can generate the crossbar svinc file of a bus (MBUS, PBUS): the address map
 #   localparams of the in-tree crossbar (XBAR_IMPL = CUSTOM). The in-tree crossbars decode one

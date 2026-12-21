@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: AXI4 error slave. Terminates the transactions the crossbar cannot
 //              decode: the write burst is consumed and answered with DECERR, a
 //              read burst of the requested length is answered with DECERR and

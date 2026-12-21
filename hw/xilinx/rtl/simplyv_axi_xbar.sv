@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: AXI4 crossbar, NUM_SI slave ports to NUM_MI master ports, same port
 //              names as the xlnx_*_crossbar IP. Address decode on MI_BASE/MI_RANGE_BITS
 //              (one range per master port), round-robin arbitration per master port,

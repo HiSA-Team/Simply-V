@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: MBUS crossbar bench (xsim, Xilinx AXI VIP). The DUT is simplyv_axi_xbar,
 //              with the CSV address map of the generated mbus_crossbar.svinc, for XBAR_IMPL.
 //              One master VIP per slave port, one slave memory VIP per master port.

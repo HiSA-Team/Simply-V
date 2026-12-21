@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: AXI4-Lite crossbar, NUM_SI slave ports to NUM_MI master ports.
 //              Address decode on MI_BASE/MI_RANGE_BITS (one range per master port),
 //              round-robin arbitration per master port, DECERR on unmapped addresses.
