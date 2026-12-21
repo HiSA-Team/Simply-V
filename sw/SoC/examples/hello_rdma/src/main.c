@@ -236,7 +236,16 @@ static void rdma_tx_test(const rdma_node_t* engine, const rdma_node_t* peer)
     }
   }
   if (qpn == 0) {
-    printf("ERROR: no QP in RTS\n\r");
+    printf("ERROR: no QP in RTS (STATUS 0x%08lx)\n\r", (unsigned long)ioread32(RDMA_BASEADDR + RDMA_STATUS_REG));
+    for (uint32_t i = 0; i < RDMA_N_QUEUE_PAIRS; i++) {
+      if (rdma_qp_spy(RDMA_BASEADDR, RDMA_FIRST_QPN + i, &qp) == SIMPLYV_OK) {
+        print_qp(&qp);
+      } else {
+        printf("  QP %lu: no spy snapshot\n\r", (unsigned long)(RDMA_FIRST_QPN + i));
+      }
+    }
+    cmac_read_stats(&stats);
+    print_cmac_stats(&stats);
     return;
   }
 

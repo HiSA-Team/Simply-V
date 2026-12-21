@@ -275,6 +275,26 @@ int rdma_resp_mr(uintptr_t baseaddr, const rdma_mr_t* mr)
     return SIMPLYV_OK;
 }
 
+int rdma_set_access(uintptr_t baseaddr, uint32_t index, uint32_t perms)
+{
+    if (index >= RDMA_N_MR) {
+        return SIMPLYV_ERROR;
+    }
+
+    // One write of MR_CTRL, then the fence
+    uint32_t ctrl = ioread32(baseaddr + RDMA_RESP_MR_REG(index, RDMA_RESP_MR_CTRL));
+    ctrl &= ~(RDMA_MR_REMOTE_WRITE | RDMA_MR_REMOTE_READ);
+    ctrl |= perms & (RDMA_MR_REMOTE_WRITE | RDMA_MR_REMOTE_READ);
+    iowrite32(baseaddr + RDMA_RESP_MR_REG(index, RDMA_RESP_MR_CTRL), ctrl);
+    iowrite32(baseaddr + RDMA_RESP_FENCE_REG, 1);
+    for (uint32_t t = 0; t < RDMA_POLL_TIMEOUT; t++) {
+        if (ioread32(baseaddr + RDMA_RESP_FENCE_REG) & 1u) {
+            return SIMPLYV_OK;
+        }
+    }
+    return SIMPLYV_ERROR;
+}
+
 int rdma_resp_qp(uintptr_t baseaddr, const rdma_resp_qp_t* qp)
 {
     if ((qp->qpn < RDMA_FIRST_QPN) || (qp->qpn >= RDMA_FIRST_QPN + RDMA_N_QUEUE_PAIRS)) {

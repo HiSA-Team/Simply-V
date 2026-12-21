@@ -93,6 +93,7 @@
 #define RDMA_RESP_LAST_NAK_REG          (RDMA_RESP_BASE + 0x020)    // [31:24] syndrome, [23:0] PSN
 #define RDMA_RESP_LAST_NAK_QPN_REG      (RDMA_RESP_BASE + 0x024)
 #define RDMA_RESP_CNT_DMA_ERR_REG       (RDMA_RESP_BASE + 0x028)
+#define RDMA_RESP_FENCE_REG             (RDMA_RESP_BASE + 0x02C)    // write: arm; read [0]: earlier writes in memory
 // QP i (QPN RDMA_FIRST_QPN + i): RDMA_RESP_QP_REG(i, RDMA_RESP_QP_*)
 #define RDMA_RESP_QP_REG(i, off)        (RDMA_RESP_BASE + 0x100 + 0x20 * (i) + (off))
 #define RDMA_RESP_QP_CTRL               0x00   // [0] valid: writing 1 (re)initializes the QP, so write it last
@@ -101,7 +102,7 @@
 #define RDMA_RESP_QP_START_PSN          0x0C
 #define RDMA_RESP_QP_PD                 0x10
 #define RDMA_RESP_QP_EPSN               0x14   // read only: expected PSN
-#define RDMA_RESP_QP_MSN                0x18   // read only: completed WRITE messages
+#define RDMA_RESP_QP_MSN                0x18   // read only: refused requests (NAK 0x62)
 #define RDMA_RESP_QP_IMM                0x1C   // read only: immediate data of the last WRITE with immediate
 // MR j: RDMA_RESP_MR_REG(j, RDMA_RESP_MR_*)
 #define RDMA_RESP_MR_REG(j, off)        (RDMA_RESP_BASE + 0x200 + 0x10 * (j) + (off))
@@ -318,6 +319,11 @@ int rdma_resp_mr(uintptr_t baseaddr, const rdma_mr_t* mr);
 
 // Responder: set up a QP context
 int rdma_resp_qp(uintptr_t baseaddr, const rdma_resp_qp_t* qp);
+
+// Responder: change the remote permissions of MR index (RDMA_MR_REMOTE_WRITE | RDMA_MR_REMOTE_READ). Messages checked
+// after the change see the new permissions; on return every write accepted before is in memory. SIMPLYV_ERROR on
+// a bad index or a timeout
+int rdma_set_access(uintptr_t baseaddr, uint32_t index, uint32_t perms);
 
 // Responder: enable (1) or disable (0); when disabled the WRITE requests are dropped by the upstream stack
 void rdma_resp_enable(uintptr_t baseaddr, int enable);
