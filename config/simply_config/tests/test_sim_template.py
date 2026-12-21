@@ -1,4 +1,4 @@
-# Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+# Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 # Description: tests for the sim templates (run from config/simply_config: python -m pytest tests/)
 import sys
 import os

@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: AXI4 master VIP on the jtag_axi_* port of the simulation wrapper (the
 //              JTAG2AXI master on the FPGA): 32-bit single-beat INCR writes,
 //              one outstanding, ID 0. Calls are blocking and advance time only

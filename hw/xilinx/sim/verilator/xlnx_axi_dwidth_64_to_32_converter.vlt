@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: Verilator configuration for the plaintext sources of xlnx_axi_dwidth_64_to_32_converter.
 //              The delays of the behavioural FIFO model are ignored, and the upsizer FIFOs,
 //              not elaborated, set a parameter that only the encrypted fifo_generator has.

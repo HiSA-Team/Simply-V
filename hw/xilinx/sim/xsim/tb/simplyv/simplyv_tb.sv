@@ -1,4 +1,4 @@
-// Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: xsim testbench of the embedded SoC (simplyv_sim_wrapper), the SV twin of the
 //              Verilator one. Holds the core in reset, loads the program into BRAM_0
 //              through a Xilinx AXI VIP master (as load_binary does on the FPGA),

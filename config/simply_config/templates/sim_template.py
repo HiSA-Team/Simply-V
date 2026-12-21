@@ -1,6 +1,7 @@
-# Author: Salvatore Bramante <salvatore.bramante@yahoo.it>
+# Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 # Description:
 #   Filelist of the simulation flow, shared by the Verilator and xsim backends.
+#   TODO152: QuestaSim might not share this filelist syntax
 
 import os
 import re
