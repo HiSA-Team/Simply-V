@@ -166,7 +166,7 @@ class SimplyV(metaclass=Singleton):
 	# SVINC files to use for crossbar ports declarations
 	# config.tcl files to automatically configure the Xilinx Interconnect IP
 	# CLOCK SVINC files (NonLeafBuses only) to configure the clock domains of the SOC
-	# CROSSBAR SVINC files (MBUS, PBUS) with the address map and the crossbar instance
+	# CROSSBAR SVINC files (MBUS, PBUS) with the crossbar address map
 	def config_bus(self, target_bus: str, outputs: list[str], crossbar_svinc: str = None) -> bool:
 		for bus in self.buses:
 			if bus.FULL_NAME == target_bus.upper():

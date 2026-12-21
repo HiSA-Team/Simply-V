@@ -395,6 +395,58 @@ module peripheral_bus #(
 
     // AXI Lite crossbar
     `include "generated/interconnects/pbus_crossbar.svinc"
+    simplyv_axilite_xbar #(
+        .NUM_SI             ( PBUS_NUM_SI     ),
+        .NUM_MI             ( PBUS_NUM_MI     ),
+        .DATA_WIDTH         ( PBUS_DATA_WIDTH ),
+        .ADDR_WIDTH         ( PBUS_ADDR_WIDTH ),
+        .MI_BASE            ( PBUS_XBAR_BASE  ),
+        .MI_RANGE_BITS      ( PBUS_XBAR_BITS  )
+    ) pbus_xbar_u (
+        .aclk               ( PBUS_clock_i  ),
+        .aresetn            ( PBUS_reset_ni ),
+
+        .s_axilite_awaddr   ( PBUS_masters_axilite_awaddr   ),
+        .s_axilite_awprot   ( PBUS_masters_axilite_awprot   ),
+        .s_axilite_awvalid  ( PBUS_masters_axilite_awvalid  ),
+        .s_axilite_awready  ( PBUS_masters_axilite_awready  ),
+        .s_axilite_wdata    ( PBUS_masters_axilite_wdata    ),
+        .s_axilite_wstrb    ( PBUS_masters_axilite_wstrb    ),
+        .s_axilite_wvalid   ( PBUS_masters_axilite_wvalid   ),
+        .s_axilite_wready   ( PBUS_masters_axilite_wready   ),
+        .s_axilite_bresp    ( PBUS_masters_axilite_bresp    ),
+        .s_axilite_bvalid   ( PBUS_masters_axilite_bvalid   ),
+        .s_axilite_bready   ( PBUS_masters_axilite_bready   ),
+        .s_axilite_araddr   ( PBUS_masters_axilite_araddr   ),
+        .s_axilite_arprot   ( PBUS_masters_axilite_arprot   ),
+        .s_axilite_arvalid  ( PBUS_masters_axilite_arvalid  ),
+        .s_axilite_arready  ( PBUS_masters_axilite_arready  ),
+        .s_axilite_rdata    ( PBUS_masters_axilite_rdata    ),
+        .s_axilite_rresp    ( PBUS_masters_axilite_rresp    ),
+        .s_axilite_rvalid   ( PBUS_masters_axilite_rvalid   ),
+        .s_axilite_rready   ( PBUS_masters_axilite_rready   ),
+
+        .m_axilite_awaddr   ( PBUS_slaves_axilite_awaddr    ),
+        .m_axilite_awprot   ( PBUS_slaves_axilite_awprot    ),
+        .m_axilite_awvalid  ( PBUS_slaves_axilite_awvalid   ),
+        .m_axilite_awready  ( PBUS_slaves_axilite_awready   ),
+        .m_axilite_wdata    ( PBUS_slaves_axilite_wdata     ),
+        .m_axilite_wstrb    ( PBUS_slaves_axilite_wstrb     ),
+        .m_axilite_wvalid   ( PBUS_slaves_axilite_wvalid    ),
+        .m_axilite_wready   ( PBUS_slaves_axilite_wready    ),
+        .m_axilite_bresp    ( PBUS_slaves_axilite_bresp     ),
+        .m_axilite_bvalid   ( PBUS_slaves_axilite_bvalid    ),
+        .m_axilite_bready   ( PBUS_slaves_axilite_bready    ),
+        .m_axilite_araddr   ( PBUS_slaves_axilite_araddr    ),
+        .m_axilite_arprot   ( PBUS_slaves_axilite_arprot    ),
+        .m_axilite_arvalid  ( PBUS_slaves_axilite_arvalid   ),
+        .m_axilite_arready  ( PBUS_slaves_axilite_arready   ),
+        .m_axilite_rdata    ( PBUS_slaves_axilite_rdata     ),
+        .m_axilite_rresp    ( PBUS_slaves_axilite_rresp     ),
+        .m_axilite_rvalid   ( PBUS_slaves_axilite_rvalid    ),
+        .m_axilite_rready   ( PBUS_slaves_axilite_rready    )
+
+    );
 
     /////////////////////
     // AXI-lite Slaves //

@@ -31,12 +31,22 @@ module simplyv_axi_err_slv #(
             s_axi_bid <= '0;
         end else begin
             case (wstate)
-                W_IDLE: if (s_axi_awvalid) begin
-                    s_axi_bid <= s_axi_awid;
-                    wstate    <= W_DATA;
+                W_IDLE: begin
+                    if (s_axi_awvalid) begin
+                        s_axi_bid <= s_axi_awid;
+                        wstate    <= W_DATA;
+                    end
                 end
-                W_DATA: if (s_axi_wvalid && s_axi_wlast) wstate <= W_RESP;
-                W_RESP: if (s_axi_bready) wstate <= W_IDLE;
+                W_DATA: begin
+                    if (s_axi_wvalid && s_axi_wlast) begin
+                        wstate <= W_RESP;
+                    end
+                end
+                W_RESP: begin
+                    if (s_axi_bready) begin
+                        wstate <= W_IDLE;
+                    end
+                end
                 default: wstate <= W_IDLE;
             endcase
         end
@@ -59,14 +69,20 @@ module simplyv_axi_err_slv #(
             s_axi_rid <= '0;
         end else begin
             case (rstate)
-                R_IDLE: if (s_axi_arvalid) begin
-                    s_axi_rid <= s_axi_arid;
-                    rcnt      <= s_axi_arlen;
-                    rstate    <= R_DATA;
+                R_IDLE: begin
+                    if (s_axi_arvalid) begin
+                        s_axi_rid <= s_axi_arid;
+                        rcnt      <= s_axi_arlen;
+                        rstate    <= R_DATA;
+                    end
                 end
-                R_DATA: if (s_axi_rready) begin
-                    rcnt <= rcnt - 8'd1;
-                    if (rcnt == 8'd0) rstate <= R_IDLE;
+                R_DATA: begin
+                    if (s_axi_rready) begin
+                        rcnt <= rcnt - 8'd1;
+                        if (rcnt == 8'd0) begin
+                            rstate <= R_IDLE;
+                        end
+                    end
                 end
                 default: rstate <= R_IDLE;
             endcase

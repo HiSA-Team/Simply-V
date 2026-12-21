@@ -141,7 +141,8 @@ typedef logic [AXI_REGION_WIDTH -1 : 0] axi_region_t;
     axi_ready_t                     ``bus_name``_axilite_rready;
 
 // Declare AXI array
-// NOTE: all the array macros are element-major, i.e. <array>_axi_<signal>[i] is the i-th bus
+// NOTE: all the array macros are element-major ([size][width]), i.e. <array>_axi_<signal>[i] is the
+//       i-th bus for every signal: the crossbars index them. The flat bit layout is unchanged
 `define DECLARE_AXI_BUS_ARRAY(array_name, size, DATA_WIDTH, ADDR_WIDTH, ID_WIDTH) \
     logic [``size`` -1 : 0] [ID_WIDTH-1 : 0]           ``array_name``_axi_awid     ; \
     logic [``size`` -1 : 0] [ADDR_WIDTH-1 : 0]         ``array_name``_axi_awaddr   ; \

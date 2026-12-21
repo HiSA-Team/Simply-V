@@ -14,12 +14,12 @@ ${XILINX_SIM_IP_ROOT}/ips:
 	mkdir -p $@
 
 # Crossbar benches on xsim with the Xilinx AXI VIP, one directory per crossbar IP:
-# sim_xsim_<bus>_xbar runs xsim/tb/<bus>_xbar/ in build/xsim/<bus>_xbar/ on the crossbar of the
-# generated <bus>_crossbar.svinc, for XBAR_IMPL (e.g. make sim_xsim_xbar XBAR_IMPL=CUSTOM).
+# sim_xsim_<bus>_xbar runs xsim/tb/<bus>_xbar/ in build/xsim/<bus>_xbar/ on the <bus> crossbar, with
+# the generated <bus>_crossbar.svinc, for XBAR_IMPL (e.g. make sim_xsim_xbar XBAR_IMPL=CUSTOM).
 # The crossbar IP is rebuilt first if its config changed.
 XSIM_BUILD_DIR := ${XILINX_ROOT}/sim/build/xsim
-# environment.mk redefines XILINX_VIVADO, which the xsim tools read: restore it
-XSIM_ROOT      := $(abspath $(dir $(shell which xsim))/..)
+# TODO152: environment.mk redefines XILINX_VIVADO (xelab aborts on it): restore it for the xsim commands only
+XSIM_ROOT      := $(abspath $(dir $(shell which xsim 2>/dev/null))/..)
 XSIM_ENV       := XILINX_VIVADO=${XSIM_ROOT}
 # axi_vip_v1_1_19: AXI VIP library and module of Vivado 2024.2, also named in the benches
 XSIM_LIBS      := -L xilinx_vip -L axi_vip_v1_1_19 -L unisims_ver

@@ -73,7 +73,8 @@ class Parser(metaclass=SingletonABCMeta):
 				raise exception
 
 	def _validate_values(self, data: dict) -> None:
-		for k, v in self.optional_defaults.items(): data.setdefault(k, v)
+		for k, v in self.optional_defaults.items():
+			data.setdefault(k, v)
 		self._validate_mandatory(data)
 		self._cast_and_validate(data)
 		self._check_intra(data)
