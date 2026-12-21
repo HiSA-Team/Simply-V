@@ -566,6 +566,10 @@ module sys_master # (
         .m_axi_rvalid   ( jtag_to_axi_dwidth_converter_axi_rvalid  ), // input wire m_axi_rvalid
         .m_axi_rready   ( jtag_to_axi_dwidth_converter_axi_rready  )  // output wire m_axi_rready
     );
+
+    // JTAG2AXI has no region ports
+    assign jtag_to_axi_dwidth_converter_axi_awregion = '0;
+    assign jtag_to_axi_dwidth_converter_axi_arregion = '0;
 `endif
 
     // In order to comply with the load binary script, we need a 32 to 64 dwidth converter

@@ -5,12 +5,22 @@ The embedded SoC runs on two backends over the same DUT, selected with `BACKEND`
     make sim TEST=hello_world                  # Verilator (default), from the repo root
     BACKEND=xsim make sim TEST=hello_world     # Vivado xsim
 
+Only the embedded profile is simulated: `make sim` errors out with `SIMPLYV_PROFILE=hpc`.
+
 The DUT is the Simply-V RTL with the `VERIFICATION` seam (`simplyv_sim_wrapper.sv`): the
 testbench drives the clocks, the PLL lock and the core reset (in place of clk_wiz and the VIO),
 and loads the program through the AXI port of `sys_master` (in place of JTAG2AXI). The Xilinx
 IPs are the funcsim netlists of their `make ips` builds; the BRAMs use the Xilinx behavioural
-model (encrypted core), and on 64-bit SoCs `xlnx_axi_dwidth_64_to_32_converter` uses the model in
-`models/` (encrypted FIFO). Vivado is therefore needed on both backends.
+model (encrypted core), and on 64-bit SoCs `xlnx_axi_dwidth_64_to_32_converter` is compiled from
+the plaintext sources of its build, with the Xilinx behavioural FIFO model in place of the
+encrypted `fifo_generator` top. Vivado is therefore needed on both backends.
+
+The custom IPs of the DUT (the core, `custom_axi_from_mem`, `custom_clint`, `custom_rv_plic` and
+the debug module of `XLEN`) are compiled from the filesets Vivado packaged for them in their
+`make ips` builds, never from `hw/units/`. Each custom IP is an isolated code base: `config_sim`
+copies its fileset to `generated/<ip>/` with every module, package, interface, macro and header
+file the unit defines prefixed with the IP name, so that two units never share a name. The
+headers and the package of the SoC are compiled once, from the tree.
 
 | | Verilator | xsim |
 |-|-|-|
@@ -18,6 +28,11 @@ model (encrypted core), and on 64-bit SoCs `xlnx_axi_dwidth_64_to_32_converter` 
 | AXI master VIP | `verilator/vip/axi_master.hpp` | Xilinx AXI VIP |
 | UART VIP | `verilator/vip/uart.hpp` | in the testbench |
 | Xilinx primitives | unisims copied from Vivado with the `=== 1'bz` checks folded, behind the LUT/FF models in `verilator/prims/` | `unisims_ver` |
+
+`verilator/prims/` holds 0/1-only models of the LUT1-6, FDRE and FDSE primitives, which make up
+most of the netlists. The design also compiles and passes with the unisims alone, but slower: the
+ibex `hello_world` takes 312 s to build and run instead of 63 s (the run alone 7.4 s instead
+of 0.7 s, on 8 cores).
 
 ## Flow
 
@@ -27,14 +42,23 @@ out of date and runs `TEST`:
 1. Overlay: every MBUS slave on the main clock (one clock in simulation, so no PBUS clock
    converter), the uartlite at `SIM_UART_BAUD` (128000, the highest baud rate the IP accepts
    at 20 MHz), and the `CORE=` and `XBAR_IMPL=` overrides.
-2. `make ips` for the Xilinx IPs of the DUT. The IPs whose `config.tcl` changes are rebuilt,
-   also when switching between the simulation and the FPGA config (e.g. the uartlite), and so
-   are the IPs rebuilt in between by a flow that does not record their config (an older branch).
-3. `config_sim` writes `generated/simplyv.f`, the filelist of both backends.
+2. `make ips` for the IPs of the DUT: the Xilinx ones and the custom ones of the selected core.
+   The IPs whose `config.tcl` changes are rebuilt, also when switching between the simulation
+   and the FPGA config (e.g. the uartlite), and so are the IPs rebuilt in between by a flow
+   that does not record their config (an older branch). A custom IP is rebuilt when its
+   unit sources change, and any IP when it was built for another part (`custom_cv64a6_ara`
+   is shared with the HPC profile); the IPs built before the part was recorded are not, run
+   `make -C hw/xilinx clean_ips` once after such a switch. The first run of a core is therefore
+   slower: it synthesises the IPs that are not built yet (on 8 cores, about 12 minutes for
+   ibex from a clean tree and about 20 for `custom_cv64a6_ara` alone).
+3. `config_sim` writes the prefixed copies of the custom IPs and `generated/simplyv.f`, the
+   filelist of both backends.
 4. The example is built, and the testbench holds the core in reset, writes the binary to BRAM_0
    with the word writes of `load_binary`, releases the core and compares the UART output with
    `stimuli/golden/<TEST>.uart.golden` (`[EMB] PASS`/`[EMB] FAIL`). `stimuli/<TEST>.in`, if
    present, is sent on the UART after the firmware prompt.
+   The example and the libraries are built in their own directories and stay built for the
+   simulated core and with the simulation macros: clean and rebuild them before `load_binary`.
 
 The tracked files the regen rewrites are restored when the run ends, also on Ctrl-C; a backup
 left by a killed run is restored by the next `make sim`. To repair the tree by hand instead
@@ -61,7 +85,8 @@ the uartlite `config.tcl`.
 
 Prerequisites: Vivado (2024.2: the testbenches name its AXI VIP, `axi_vip_v1_1_19`),
 Verilator 5, the `riscv32-unknown-elf-*` and `riscv64-unknown-elf-*` toolchains and the config
-flow Python (`PYTHON=...`) on `PATH`, and the `sw/SoC/lib/tinyio` submodule.
+flow Python (`PYTHON=...`) on `PATH`, the `sw/SoC/lib/tinyio` submodule, and the fetched unit
+sources (`make units`): `make sim` stops if a unit of the selected core has no `rtl/`.
 
 ## Crossbar benches
 
