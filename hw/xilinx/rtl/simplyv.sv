@@ -195,15 +195,12 @@ module simplyv (
     );
 
     // MBUS Axi Crossbar
-    `include "generated/interconnects/mbus_crossbar.svinc"
     simplyv_axi_xbar #(
         .NUM_SI         ( MBUS_NUM_SI               ),
         .NUM_MI         ( MBUS_NUM_MI               ),
         .DATA_WIDTH     ( MBUS_DATA_WIDTH           ),
         .ADDR_WIDTH     ( MBUS_ADDR_WIDTH           ),
-        .ID_WIDTH       ( MBUS_ID_WIDTH             ),
-        .MI_BASE        ( MBUS_XBAR_BASE            ),
-        .MI_RANGE_BITS  ( MBUS_XBAR_BITS            )
+        .ID_WIDTH       ( MBUS_ID_WIDTH             )
     ) mbus_xbar_u (
         .aclk           ( MBUS_clk                  ), // input
         .aresetn        ( MBUS_rstn                 ), // input
