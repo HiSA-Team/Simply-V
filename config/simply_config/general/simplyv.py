@@ -221,6 +221,13 @@ class SimplyV(metaclass=Singleton):
 				raise ValueError(f"{ip} is not built: {path} not found")
 			return path
 
+		# Source of a build whose name follows the Vivado version: the only match of pattern
+		def versioned(path, pattern):
+			files = sorted(path.glob(pattern))
+			if len(files) != 1:
+				raise ValueError(f"one {pattern} expected in {path}, found {[f.name for f in files]}")
+			return files[0]
+
 		# 2. Custom IPs, from their builds: each one is an isolated code base, so it takes a copy of
 		# its packaged fileset with every name prefixed with the IP name. The headers and the
 		# package of the SoC are not copied: they are compiled once, from the tree
@@ -239,7 +246,7 @@ class SimplyV(metaclass=Singleton):
 					else str(gen_dir(ip) / f"{ip}_sim_netlist.v") for ip in sim_ips]
 		bram_ips = [ip for ip in sim_ips if ip.startswith("xlnx_bram_")]
 		if bram_ips:
-			ip_files.append(str(gen_dir(bram_ips[0]) / "simulation" / "blk_mem_gen_v8_4.v"))
+			ip_files.append(str(versioned(gen_dir(bram_ips[0]) / "simulation", "blk_mem_gen_*.v")))
 		# xlnx_axi_dwidth_64_to_32_converter (64-bit SoCs): its netlist has an encrypted fifo_generator,
 		# so it takes its plaintext sources. Only the top module of the FIFO is encrypted: the
 		# plaintext behavioural model of the same build takes its name, in a generated copy.
@@ -247,7 +254,7 @@ class SimplyV(metaclass=Singleton):
 		# from the source that instantiates it
 		if self.XLEN == 64:
 			dwidth_dir = gen_dir("xlnx_axi_dwidth_64_to_32_converter")
-			data_fifo_path = dwidth_dir / "hdl" / "axi_data_fifo_v2_1_vl_rfs.v"
+			data_fifo_path = versioned(dwidth_dir / "hdl", "axi_data_fifo_*_vl_rfs.v")
 			fifo_names = set(re.findall(r"\bfifo_generator_v\d+_\d+_\d+\b", data_fifo_path.read_text()))
 			if len(fifo_names) != 1:
 				raise ValueError(f"one fifo_generator expected in {data_fifo_path}, found {sorted(fifo_names)}")
@@ -257,7 +264,7 @@ class SimplyV(metaclass=Singleton):
 			Path(fifo_path).write_text(fifo_model)
 			ip_files.append(fifo_path)
 			ip_files.append(str(data_fifo_path))
-			ip_files.append(str(dwidth_dir / "hdl" / "axi_dwidth_converter_v2_1_vl_rfs.v"))
+			ip_files.append(str(versioned(dwidth_dir / "hdl", "axi_dwidth_converter_*_vl_rfs.v")))
 			ip_files.append(str(dwidth_dir / "sim" / "xlnx_axi_dwidth_64_to_32_converter.v"))
 
 		flist_template = Sim_Flist_Template(

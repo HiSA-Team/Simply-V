@@ -5,7 +5,8 @@ The embedded SoC runs on two backends over the same DUT, selected with `BACKEND`
     make sim TEST=hello_world                  # Verilator (default), from the repo root
     BACKEND=xsim make sim TEST=hello_world     # Vivado xsim
 
-Only the embedded profile is simulated: `make sim` errors out with `SIMPLYV_PROFILE=hpc`.
+Only the embedded profile is simulated: `make sim` errors out with `SIMPLYV_PROFILE=hpc`
+([TODO218](https://github.com/HiSA-Team/Simply-V/issues/218): HPC flow).
 
 The DUT is the Simply-V RTL with the `VERIFICATION` seam (`simplyv_sim_wrapper.sv`): the
 testbench drives the clocks, the PLL lock and the core reset (in place of clk_wiz and the VIO),
@@ -29,6 +30,10 @@ headers and the package of the SoC are compiled once, from the tree.
 | UART VIP | `verilator/vip/uart.hpp` | in the testbench |
 | Xilinx primitives | unisims copied from Vivado with the `=== 1'bz` checks folded, behind the LUT/FF models in `verilator/prims/` | `unisims_ver` |
 
+xsim is verified on ibex (`hello_world`, `echo`) and cv32e40p (`hello_world`) only: picorv32 does
+not compile on it (its unit wrapper uses nets before declaring them) and the xelab of Vivado
+2024.2 crashes on cv64a6.
+
 `verilator/prims/` holds 0/1-only models of the LUT1-6, FDRE and FDSE primitives, which make up
 most of the netlists. The design also compiles and passes with the unisims alone, but slower: the
 ibex `hello_world` takes 312 s to build and run instead of 63 s (the run alone 7.4 s instead
@@ -46,11 +51,9 @@ out of date and runs `TEST`:
    The IPs whose `config.tcl` changes are rebuilt, also when switching between the simulation
    and the FPGA config (e.g. the uartlite), and so are the IPs rebuilt in between by a flow
    that does not record their config (an older branch). A custom IP is rebuilt when its
-   unit sources change, and any IP when it was built for another part (`custom_cv64a6_ara`
-   is shared with the HPC profile); the IPs built before the part was recorded are not, run
-   `make -C hw/xilinx clean_ips` once after such a switch. The first run of a core is therefore
-   slower: it synthesises the IPs that are not built yet (on 8 cores, about 12 minutes for
-   ibex from a clean tree and about 20 for `custom_cv64a6_ara` alone).
+   unit sources change. The first run of a core is therefore slower: it synthesises the IPs
+   that are not built yet (on 8 cores, about 12 minutes for ibex from a clean tree and about
+   20 for `custom_cv64a6_ara` alone).
 3. `config_sim` writes the prefixed copies of the custom IPs and `generated/simplyv.f`, the
    filelist of both backends.
 4. The example is built, and the testbench holds the core in reset, writes the binary to BRAM_0

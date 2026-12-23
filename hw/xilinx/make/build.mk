@@ -13,9 +13,10 @@ IP_NAMES ?= $(addprefix ips/, $(addsuffix .xci, ${IP_LIST}))
 ips: ${IP_NAMES}
 
 # Common recipe for building IPs
-# ips/<ip>.tcl, written before the ips/<ip>.xci stamp, holds the part the IP was built for
-# and a copy of the config.tcl it was built from. Both are removed first, so an
-# interrupted build is redone
+# ips/<ip>.tcl is a copy of the config.tcl the IP was built from, written after the
+# ips/<ip>.xci stamp: make sim swaps the config.tcl of the IPs, so its mtime alone does
+# not tell which config an IP was built from. Both are removed first, so an interrupted
+# build is redone
 define build_ip
 	rm -f $@ $(@:.xci=.tcl);                                 \
 	mkdir -p ${IP_DIR}/build;                                \
@@ -27,14 +28,9 @@ define build_ip
 		-source ${XILINX_IPS_ROOT}/common/tcl/pre_config.tcl \
 		-source ${IP_DIR}/config.tcl                         \
 		-source ${XILINX_IPS_ROOT}/common/tcl/post_config.tcl
-	echo "# XILINX_PART_NUMBER ${XILINX_PART_NUMBER}" > $(@:.xci=.tcl)
-	cat ${IP_DIR}/config.tcl >> $(@:.xci=.tcl)
 	touch $@
+	cp ${IP_DIR}/config.tcl $(@:.xci=.tcl)
 endef
-
-# An IP built for another part is rebuilt
-$(patsubst %.tcl,%.xci,$(shell awk 'FNR == 1 && $$2 == "XILINX_PART_NUMBER" && $$3 != "${XILINX_PART_NUMBER}" {print FILENAME}' ips/*.tcl 2>/dev/null)): FORCE
-FORCE:
 
 # For Xilinx IPs
 ips/xlnx_%.xci: IP_DIR=$(firstword $(shell find ${XILINX_IPS_ROOT} -name 'xlnx_$*'))
