@@ -280,7 +280,7 @@ module simplyv_tb;
         // scanf("%s") ends the token on whitespace: send exactly one '\n'
         if ($value$plusargs("STIMULUS=%s", path)) begin
             stimulus = read_file(path);
-            while (stimulus.len() && (stimulus[stimulus.len()-1] inside {"\n", "\r"})) begin
+            while (stimulus.len() && (stimulus.getc(stimulus.len() - 1) inside {"\n", "\r"})) begin
                 stimulus = stimulus.substr(0, stimulus.len() - 2);
             end
             stimulus = {stimulus, "\n"};

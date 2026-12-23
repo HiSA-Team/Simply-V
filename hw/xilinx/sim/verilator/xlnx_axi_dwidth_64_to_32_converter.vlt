@@ -5,4 +5,4 @@
 
 `verilator_config
 timing_off -file "*/generated/fifo_generator.v"
-lint_off -rule PINNOTFOUND -file "*/axi_dwidth_converter_v2_1_vl_rfs.v"
+lint_off -rule PINNOTFOUND -file "*/axi_dwidth_converter_*_vl_rfs.v"

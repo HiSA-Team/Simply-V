@@ -63,9 +63,15 @@ SIM_CFG_BACKUP := ${XILINX_SIM_BUILD_DIR}/config_backup.tar
 SIM_LOCK       := ${XILINX_SIM_BUILD_DIR}/sim.lock
 MAX_VIVADO_INSTANCES ?= 4
 sim_ip_sync = for c in ${XILINX_IPS_ROOT}/*/xlnx_*/config.tcl; do \
-	s=${XILINX_ROOT}/ips/$$(basename $$(dirname $$c)).xci; t=$${s%.xci}.tcl; \
+	s=${XILINX_ROOT}/ips/$$(basename $$(dirname $$c)).xci; \
+	t=$${s%.xci}.tcl; \
 	[ -f $$s ] && [ -f $$t ] || continue; \
-	if ! [ $$s -nt $$t ] && sed '1{/^. XILINX_PART_NUMBER /d}' $$t | cmp -s $$c -; then touch -r $$s $$c; else touch $$c; fi; done
+	if ! [ $$s -nt $$t ] && cmp -s $$c $$t; then \
+		touch -r $$s $$c; \
+	else \
+		touch $$c; \
+	fi; \
+done
 sim:
 	@[ "${SIMPLYV_PROFILE}" = embedded ] || { echo "[sim] SIMPLYV_PROFILE=${SIMPLYV_PROFILE}: only the embedded profile is simulated"; exit 1; }
 	@[ -f ${TEST_GOLDEN} ] || { echo "[sim] unknown TEST=${TEST}: no ${TEST_GOLDEN}"; exit 1; }
@@ -148,7 +154,7 @@ TEST_EXTRA_MACROS_xlnx_cdma_examples := -DNUM_ROUNDS=1u
 # Rebuilt on every run, libs included, for the core of this run: XLEN, and on picorv32 no
 # RVC and no interrupt CSRs in startup.s
 TEST_SW_FLAGS := XLEN=${XLEN} $(if $(filter CORE_PICORV32,${CORE_SELECTOR}),C_EXTENSION=N)
-${TEST_BIN}: FORCE
+sim_sw:
 	for d in ${TEST_PROG_DIR} ${SIMPLYV_ROOT_DIR}/sw/SoC/lib/tinyio ${SIMPLYV_ROOT_DIR}/sw/SoC/lib/simplyv; do \
 		${MAKE} -C $$d clean; done
 	${MAKE} -C ${SIMPLYV_ROOT_DIR}/sw/SoC/lib/tinyio ${TEST_SW_FLAGS}
@@ -188,7 +194,7 @@ VL_DIR     := ${XILINX_SIM_BUILD_DIR}/verilator/${CORE_SELECTOR}_${XBAR_IMPL}
 VL_THREADS ?= 1
 # Ara's simd_mul hits an internal error of the DFG optimiser (Verilator 5.051)
 VL_FLAGS   := $(if $(filter CORE_CV64A6_ARA,${CORE_SELECTOR}),-fno-dfg)
-sim_verilator: ${TEST_BIN} ${SIM_UNISIMS_DIR}
+sim_verilator: sim_sw ${SIM_UNISIMS_DIR}
 	mkdir -p ${VL_DIR}
 	verilator --cc --exe --build -j 0 -O3 --no-timing --threads ${VL_THREADS} ${VL_FLAGS} -Mdir ${VL_DIR} \
 		-Wno-fatal -Werror-MODDUP -Wno-lint -Wno-style -Wno-BLKANDNBLK -Wno-TIMESCALEMOD \
@@ -212,7 +218,7 @@ sim_verilator: ${TEST_BIN} ${SIM_UNISIMS_DIR}
 # The units hide the assertions xsim does not support behind VERILATOR/SYNTHESIS: with
 # VERILATOR the wrapper also instantiates glbl, so the bench is the only top
 XS_DIR := ${XILINX_SIM_BUILD_DIR}/xsim/simplyv
-sim_xsim: ${TEST_BIN}
+sim_xsim: sim_sw
 	mkdir -p ${XS_DIR}
 	cp ${SIM_MIFS} ${XS_DIR}
 	sed -e '/^#/d' -e 's/^+incdir+/-i /' ${SIM_FLIST} > ${XS_DIR}/simplyv.f
@@ -251,4 +257,4 @@ sim_xsim_%_xbar: ips/xlnx_%_crossbar.xci
 	grep -q 'XBAR\] .* PASS' $*_xbar.log && ! grep -qE 'ERROR|Error|Fatal|FATAL' $*_xbar.log
 
 # PHONIES
-.PHONY: sim_compile_simlib sim_xsim_xbar sim sim_units_check sim_ips sim_config_regen sim_config_flist sim_verilator sim_xsim FORCE
+.PHONY: sim_compile_simlib sim_xsim_xbar sim sim_units_check sim_ips sim_config_regen sim_config_flist sim_verilator sim_xsim sim_sw

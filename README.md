@@ -24,7 +24,7 @@ Fine-grained documentation and insights to control the building flow, can be fou
 4. [Software build](sw/README.md): build software for Simply-V.
    - [Run software](hw/xilinx/doc/PROGRAM_LOADING.md): additional doc for loading and running programs.
 5. [SoC-level simulation](hw/xilinx/sim/README.md): simulate the embedded profile on Verilator and Vivado xsim.
-   - [TODO152](https://github.com/HiSA-Team/Simply-V/issues/152): simulation of the HPC profile.
+   - [TODO218](https://github.com/HiSA-Team/Simply-V/issues/218): simulation of the HPC profile.
 
 ## SoC Profiles
 Simply-V SoC comes in two flavors, `hpc` and `embedded` profiles, and support for multiple boards.
@@ -67,6 +67,8 @@ First, setup environment with:
 source settings.sh <SIMPLYV_PROFILE> <board>
 ```
 > NOTE: If no input parameter is specificed, we default to `embedded` profile and the Nexys A7-100T board.
+
+> NOTE: The project is multi-platform, but builds for different boards are not meant to co-exist. After re-sourcing `settings.sh` for another board, clean the built IPs with `make -C hw/xilinx clean_ips` before building again.
 
 ### Build Hardware and Software
 
