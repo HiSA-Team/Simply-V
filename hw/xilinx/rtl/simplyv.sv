@@ -195,7 +195,13 @@ module simplyv (
     );
 
     // MBUS Axi Crossbar
-    xlnx_mbus_crossbar mbus_xbar_u (
+    simplyv_axi_xbar #(
+        .NUM_SI         ( MBUS_NUM_SI               ),
+        .NUM_MI         ( MBUS_NUM_MI               ),
+        .DATA_WIDTH     ( MBUS_DATA_WIDTH           ),
+        .ADDR_WIDTH     ( MBUS_ADDR_WIDTH           ),
+        .ID_WIDTH       ( MBUS_ID_WIDTH             )
+    ) mbus_xbar_u (
         .aclk           ( MBUS_clk                  ), // input
         .aresetn        ( MBUS_rstn                 ), // input
         .s_axi_awid     ( MBUS_masters_axi_awid     ), // input
@@ -206,6 +212,7 @@ module simplyv (
         .s_axi_awlock   ( MBUS_masters_axi_awlock   ), // input
         .s_axi_awcache  ( MBUS_masters_axi_awcache  ), // input
         .s_axi_awprot   ( MBUS_masters_axi_awprot   ), // input
+        .s_axi_awregion ( MBUS_masters_axi_awregion ), // input
         .s_axi_awqos    ( MBUS_masters_axi_awqos    ), // input
         .s_axi_awvalid  ( MBUS_masters_axi_awvalid  ), // input
         .s_axi_awready  ( MBUS_masters_axi_awready  ), // output
@@ -226,6 +233,7 @@ module simplyv (
         .s_axi_arlock   ( MBUS_masters_axi_arlock   ), // input
         .s_axi_arcache  ( MBUS_masters_axi_arcache  ), // input
         .s_axi_arprot   ( MBUS_masters_axi_arprot   ), // input
+        .s_axi_arregion ( MBUS_masters_axi_arregion ), // input
         .s_axi_arqos    ( MBUS_masters_axi_arqos    ), // input
         .s_axi_arvalid  ( MBUS_masters_axi_arvalid  ), // input
         .s_axi_arready  ( MBUS_masters_axi_arready  ), // output
