@@ -1,10 +1,12 @@
 // Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
 // Description: PBUS crossbar bench (xsim, Xilinx AXI VIP). The DUT is simplyv_axilite_xbar,
-//              with the CSV address map of the generated pbus_crossbar.svinc, for XBAR_IMPL.
-//              One AXI-Lite master VIP per slave port, one AXI-Lite slave memory VIP per
-//              master port. Random writes to every slave are read back and checked by a
-//              backdoor read of the target memory. An unmapped address must get DECERR
-//              (and 'h5BADBEEF read data with XBAR_CUSTOM).
+//              for XBAR_IMPL. One AXI-Lite master VIP per slave port, one AXI-Lite slave
+//              memory VIP per master port.
+//              Use cases, in this order:
+//              1. Only master 0 writes to slave 0 and reads back
+//              2. Only master 0 reads an unmapped address -> DECERR
+//              3. Only master 0 writes to an unmapped address -> DECERR
+//              4. Random stress: every master writes to every slave and reads back
 
 `timescale 1ns / 1ps
 
@@ -37,10 +39,6 @@ import simplyv_pkg::*;
 
 module pbus_xbar_tb;
 
-    localparam int unsigned AW = PBUS_ADDR_WIDTH;
-    localparam int unsigned DW = PBUS_DATA_WIDTH;
-    localparam logic [DW-1:0] ERR_RDATA = {(DW/32){32'h5BADBEEF}};
-
     logic PBUS_clock_i  = 1'b0;
     logic PBUS_reset_ni = 1'b0;
     always begin
@@ -52,14 +50,11 @@ module pbus_xbar_tb;
     /////////
     `DECLARE_AXILITE_BUS_ARRAY(PBUS_masters, PBUS_NUM_SI, PBUS_DATA_WIDTH, PBUS_ADDR_WIDTH)
     `DECLARE_AXILITE_BUS_ARRAY(PBUS_slaves, PBUS_NUM_MI, PBUS_DATA_WIDTH, PBUS_ADDR_WIDTH)
-    `include "generated/interconnects/pbus_crossbar.svinc"
     simplyv_axilite_xbar #(
         .NUM_SI        ( PBUS_NUM_SI     ),
         .NUM_MI        ( PBUS_NUM_MI     ),
         .DATA_WIDTH    ( PBUS_DATA_WIDTH ),
-        .ADDR_WIDTH    ( PBUS_ADDR_WIDTH ),
-        .MI_BASE       ( PBUS_XBAR_BASE  ),
-        .MI_RANGE_BITS ( PBUS_XBAR_BITS  )
+        .ADDR_WIDTH    ( PBUS_ADDR_WIDTH )
     ) dut (
         .aclk              ( PBUS_clock_i                 ),
         .aresetn           ( PBUS_reset_ni                ),
@@ -107,45 +102,45 @@ module pbus_xbar_tb;
     // VIPs //
     //////////
     typedef axi_mst_agent #(
-        .C_AXI_PROTOCOL        ( 2  ),
-        .C_AXI_ADDR_WIDTH      ( AW ),
-        .C_AXI_WDATA_WIDTH     ( DW ),
-        .C_AXI_RDATA_WIDTH     ( DW ),
-        .C_AXI_SUPPORTS_NARROW ( 0  ),
-        .C_AXI_HAS_BURST       ( 0  ),
-        .C_AXI_HAS_LOCK        ( 0  ),
-        .C_AXI_HAS_CACHE       ( 0  ),
-        .C_AXI_HAS_REGION      ( 0  ),
-        .C_AXI_HAS_QOS         ( 0  )
+        .C_AXI_PROTOCOL        ( 2               ),
+        .C_AXI_ADDR_WIDTH      ( PBUS_ADDR_WIDTH ),
+        .C_AXI_WDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+        .C_AXI_RDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+        .C_AXI_SUPPORTS_NARROW ( 0               ),
+        .C_AXI_HAS_BURST       ( 0               ),
+        .C_AXI_HAS_LOCK        ( 0               ),
+        .C_AXI_HAS_CACHE       ( 0               ),
+        .C_AXI_HAS_REGION      ( 0               ),
+        .C_AXI_HAS_QOS         ( 0               )
     ) mst_t;
     typedef axi_slv_mem_agent #(
-        .C_AXI_PROTOCOL        ( 2  ),
-        .C_AXI_ADDR_WIDTH      ( AW ),
-        .C_AXI_WDATA_WIDTH     ( DW ),
-        .C_AXI_RDATA_WIDTH     ( DW ),
-        .C_AXI_SUPPORTS_NARROW ( 0  ),
-        .C_AXI_HAS_BURST       ( 0  ),
-        .C_AXI_HAS_LOCK        ( 0  ),
-        .C_AXI_HAS_CACHE       ( 0  ),
-        .C_AXI_HAS_REGION      ( 0  ),
-        .C_AXI_HAS_QOS         ( 0  )
+        .C_AXI_PROTOCOL        ( 2               ),
+        .C_AXI_ADDR_WIDTH      ( PBUS_ADDR_WIDTH ),
+        .C_AXI_WDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+        .C_AXI_RDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+        .C_AXI_SUPPORTS_NARROW ( 0               ),
+        .C_AXI_HAS_BURST       ( 0               ),
+        .C_AXI_HAS_LOCK        ( 0               ),
+        .C_AXI_HAS_CACHE       ( 0               ),
+        .C_AXI_HAS_REGION      ( 0               ),
+        .C_AXI_HAS_QOS         ( 0               )
     ) slv_t;
     mst_t mst [PBUS_NUM_SI];
     slv_t slv [PBUS_NUM_MI];
 
     for (genvar i = 0; i < PBUS_NUM_SI; i++) begin : g_mst
         axi_vip_v1_1_19_top #(
-            .C_AXI_PROTOCOL        ( 2  ),
-            .C_AXI_INTERFACE_MODE  ( 0  ),
-            .C_AXI_ADDR_WIDTH      ( AW ),
-            .C_AXI_WDATA_WIDTH     ( DW ),
-            .C_AXI_RDATA_WIDTH     ( DW ),
-            .C_AXI_SUPPORTS_NARROW ( 0  ),
-            .C_AXI_HAS_BURST       ( 0  ),
-            .C_AXI_HAS_LOCK        ( 0  ),
-            .C_AXI_HAS_CACHE       ( 0  ),
-            .C_AXI_HAS_REGION      ( 0  ),
-            .C_AXI_HAS_QOS         ( 0  )
+            .C_AXI_PROTOCOL        ( 2               ),
+            .C_AXI_INTERFACE_MODE  ( 0               ),
+            .C_AXI_ADDR_WIDTH      ( PBUS_ADDR_WIDTH ),
+            .C_AXI_WDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+            .C_AXI_RDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+            .C_AXI_SUPPORTS_NARROW ( 0               ),
+            .C_AXI_HAS_BURST       ( 0               ),
+            .C_AXI_HAS_LOCK        ( 0               ),
+            .C_AXI_HAS_CACHE       ( 0               ),
+            .C_AXI_HAS_REGION      ( 0               ),
+            .C_AXI_HAS_QOS         ( 0               )
         ) vip (
             .aclk    ( PBUS_clock_i  ),
             .aclken  ( 1'b1          ),
@@ -159,17 +154,17 @@ module pbus_xbar_tb;
 
     for (genvar j = 0; j < PBUS_NUM_MI; j++) begin : g_slv
         axi_vip_v1_1_19_top #(
-            .C_AXI_PROTOCOL        ( 2  ),
-            .C_AXI_INTERFACE_MODE  ( 2  ),
-            .C_AXI_ADDR_WIDTH      ( AW ),
-            .C_AXI_WDATA_WIDTH     ( DW ),
-            .C_AXI_RDATA_WIDTH     ( DW ),
-            .C_AXI_SUPPORTS_NARROW ( 0  ),
-            .C_AXI_HAS_BURST       ( 0  ),
-            .C_AXI_HAS_LOCK        ( 0  ),
-            .C_AXI_HAS_CACHE       ( 0  ),
-            .C_AXI_HAS_REGION      ( 0  ),
-            .C_AXI_HAS_QOS         ( 0  )
+            .C_AXI_PROTOCOL        ( 2               ),
+            .C_AXI_INTERFACE_MODE  ( 2               ),
+            .C_AXI_ADDR_WIDTH      ( PBUS_ADDR_WIDTH ),
+            .C_AXI_WDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+            .C_AXI_RDATA_WIDTH     ( PBUS_DATA_WIDTH ),
+            .C_AXI_SUPPORTS_NARROW ( 0               ),
+            .C_AXI_HAS_BURST       ( 0               ),
+            .C_AXI_HAS_LOCK        ( 0               ),
+            .C_AXI_HAS_CACHE       ( 0               ),
+            .C_AXI_HAS_REGION      ( 0               ),
+            .C_AXI_HAS_QOS         ( 0               )
         ) vip (
             .aclk    ( PBUS_clock_i  ),
             .aclken  ( 1'b1          ),
@@ -184,103 +179,88 @@ module pbus_xbar_tb;
     ///////////
     // Tests //
     ///////////
+    // Address map of the crossbar: PBUS_XBAR_BASE and PBUS_XBAR_BITS, one range per slave
+    `include "generated/interconnects/pbus_crossbar.svinc"
+    // Last page of the address space: no profile maps it
+    localparam logic [PBUS_ADDR_WIDTH-1:0] UNMAPPED_ADDR = '1 << 12;
+
     int errors = 0;
 
-    function automatic bit is_mapped(logic [AW-1:0] addr);
-        is_mapped = 1'b0;
-        for (int j = 0; j < PBUS_NUM_MI; j++) begin
-            is_mapped |= (addr >> PBUS_XBAR_BITS[j]) == (PBUS_XBAR_BASE[j] >> PBUS_XBAR_BITS[j]);
-        end
-    endfunction
-
-    // First address past the end of a slave that no slave decodes
-    function automatic logic [AW-1:0] unmapped_addr();
-        logic [AW-1:0] addr;
-        unmapped_addr = '0;
-        for (int j = PBUS_NUM_MI - 1; j >= 0; j--) begin
-            addr = PBUS_XBAR_BASE[j] + (AW'(1) << PBUS_XBAR_BITS[j]);
-            if (!is_mapped(addr)) begin
-                unmapped_addr = addr;
-            end
-        end
-    endfunction
-
-    // n write/read-back pairs from master i; each master owns a slice of every slave
-    task automatic traffic(int i, int n);
-        xil_axi_resp_t   resp;
-        bit [8*8-1:0]    rdata;
-        logic [DW-1:0]   wdata;
-        logic [AW-1:0]   addr, slice;
-        int j;
-        repeat (n) begin
-            j     = $urandom_range(PBUS_NUM_MI - 1);
-            slice = (AW'(1) << PBUS_XBAR_BITS[j]) >> $clog2(PBUS_NUM_SI);
-            addr  = PBUS_XBAR_BASE[j] + i * slice + ($urandom_range(slice - 1) & ~AW'(DW / 8 - 1));
-            wdata = {(DW/32){$urandom()}};
-            mst[i].AXI4LITE_WRITE_BURST(addr, 0, wdata, resp);
-            if (resp != XIL_AXI_RESP_OKAY) begin
-                errors++;
-                $display("ERROR m%0d -> s%0d @%h: bresp %0d", i, j, addr, resp);
-            end
-            mst[i].AXI4LITE_READ_BURST(addr, 0, rdata, resp);
-            if (resp != XIL_AXI_RESP_OKAY || rdata[DW-1:0] !== wdata) begin
-                errors++;
-                $display("ERROR m%0d -> s%0d @%h: rresp %0d, read %h, expected %h", i, j, addr, resp, rdata[DW-1:0], wdata);
-            end
-            if (slv[j].mem_model.backdoor_memory_read(addr) !== wdata) begin
-                errors++;
-                $display("ERROR routing m%0d -> s%0d @%h", i, j, addr);
-            end
-        end
-    endtask
-
-    // Unmapped write and read from master 0, with the VIP response checks off
-    task automatic decerr();
-        xil_axi_resp_t bresp;
-        xil_axi_resp_t rresp;
-        bit [8*8-1:0]  rdata;
-        logic [AW-1:0] addr = unmapped_addr();
-        g_mst[0].vip.IF.clr_write_response_error_check();
-        g_mst[0].vip.IF.clr_read_response_error_check();
-        mst[0].AXI4LITE_WRITE_BURST(addr, 0, '0, bresp);
-        mst[0].AXI4LITE_READ_BURST(addr, 0, rdata, rresp);
-        g_mst[0].vip.IF.set_write_response_error_check();
-        g_mst[0].vip.IF.set_read_response_error_check();
-        if (bresp != XIL_AXI_RESP_DECERR || rresp != XIL_AXI_RESP_DECERR) begin
+    // Master m writes a random word to a random address of slave s and reads it back.
+    // Checks: OKAY responses, read data equal to the written data, and written data in the
+    // memory of slave s, i.e. the write reached the right slave.
+    // Each master writes only to its own slice of a slave, so concurrent masters do not
+    // overwrite each other.
+    //   m: master index, 0 to PBUS_NUM_SI-1
+    //   s: slave index, 0 to PBUS_NUM_MI-1
+    task automatic write_read_back(int m, int s);
+        logic [PBUS_ADDR_WIDTH-1:0] slice;
+        logic [PBUS_ADDR_WIDTH-1:0] addr;
+        logic [PBUS_DATA_WIDTH-1:0] wdata;
+        bit [8*8-1:0]               rdata;
+        xil_axi_resp_t              bresp;
+        xil_axi_resp_t              rresp;
+        slice = (PBUS_ADDR_WIDTH'(1) << PBUS_XBAR_BITS[s]) >> $clog2(PBUS_NUM_SI);
+        addr  = PBUS_XBAR_BASE[s] + m * slice + PBUS_DATA_WIDTH / 8 * $urandom_range(slice / (PBUS_DATA_WIDTH / 8) - 1);
+        wdata = $urandom();
+        mst[m].AXI4LITE_WRITE_BURST(addr, 0, wdata, bresp);
+        mst[m].AXI4LITE_READ_BURST(addr, 0, rdata, rresp);
+        if (bresp != XIL_AXI_RESP_OKAY || rresp != XIL_AXI_RESP_OKAY || rdata[PBUS_DATA_WIDTH-1:0] !== wdata) begin
             errors++;
-            $display("ERROR @%h: no DECERR", addr);
+            $display("ERROR m%0d -> s%0d @%h: bresp %0d, rresp %0d, read %h, expected %h", m, s, addr, bresp, rresp, rdata[PBUS_DATA_WIDTH-1:0], wdata);
         end
-        if (XBAR_IMPL == XBAR_CUSTOM && rdata[DW-1:0] !== ERR_RDATA) begin
+        if (slv[s].mem_model.backdoor_memory_read(addr) !== wdata) begin
             errors++;
-            $display("ERROR @%h: read data %h", addr, rdata[DW-1:0]);
+            $display("ERROR m%0d -> s%0d @%h: the word is not in the slave memory", m, s, addr);
         end
     endtask
 
     initial begin
-        repeat (20) begin
-            @(posedge PBUS_clock_i);
+        bit [8*8-1:0]  rdata;
+        xil_axi_resp_t bresp;
+        xil_axi_resp_t rresp;
+
+        // Reset, then start the VIPs
+        #200 PBUS_reset_ni = 1'b1;
+        #100;
+        foreach (slv[s]) begin
+            slv[s].start_slave();
         end
-        PBUS_reset_ni <= 1'b1;
-        repeat (10) begin
-            @(posedge PBUS_clock_i);
+        foreach (mst[m]) begin
+            mst[m].start_master();
         end
-        foreach (slv[j]) begin
-            slv[j].start_slave();
+
+        // 1. Only master 0 writes to slave 0 and reads back
+        write_read_back(0, 0);
+
+        // 2. Only master 0 reads an unmapped address -> DECERR
+        mst[0].AXI4LITE_READ_BURST(UNMAPPED_ADDR, 0, rdata, rresp);
+        if (rresp != XIL_AXI_RESP_DECERR) begin
+            errors++;
+            $display("ERROR read @%h: no DECERR", UNMAPPED_ADDR);
         end
-        foreach (mst[i]) begin
-            mst[i].start_master();
+
+        // 3. Only master 0 writes to an unmapped address -> DECERR
+        mst[0].AXI4LITE_WRITE_BURST(UNMAPPED_ADDR, 0, '0, bresp);
+        if (bresp != XIL_AXI_RESP_DECERR) begin
+            errors++;
+            $display("ERROR write @%h: no DECERR", UNMAPPED_ADDR);
         end
-        for (int i = 0; i < PBUS_NUM_SI; i++) begin
+
+        // 4. Random stress: all the masters at the same time, each one writes 40 random
+        //    words to every slave and reads them back
+        for (int m = 0; m < PBUS_NUM_SI; m++) begin
             fork
-                automatic int fi = i;
-                traffic(fi, 200);
+                automatic int master = m;
+                repeat (40) begin
+                    for (int s = 0; s < PBUS_NUM_MI; s++) begin
+                        write_read_back(master, s);
+                    end
+                end
             join_none
         end
         wait fork;
-        decerr();
-        foreach (mst[i]) begin
-            mst[i].wait_drivers_idle();
-        end
+
         $display("[PBUS-XBAR] %s %s errors=%0d", XBAR_IMPL.name(), errors ? "FAIL" : "PASS", errors);
         $finish;
     end

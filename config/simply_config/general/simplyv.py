@@ -14,6 +14,7 @@
 # through the "simply_config.py" file that launches the correct methods based on the makefile target that
 # launched the whole configuration
 
+import os
 import re
 from buses.nonleafbus import NonLeafBus
 from .error import Conflict_Error, Unsupported_Value_Error
@@ -26,6 +27,7 @@ from peripherals.ddr4 import DDR4
 from peripherals.bram import Bram
 from templates.bus_interconnect_template import Bus_Interconnect_Template
 from templates.bus_crossbar_template import Bus_Crossbar_Template
+from templates.sim_template import Sim_Flist_Template, prefix_unit
 from pathlib import Path
 from factories.buses_factory import Buses_Factory
 from peripherals.peripheral import Peripheral
@@ -184,6 +186,94 @@ class SimplyV(metaclass=Singleton):
 
 		# return false if the bus wasn't found
 		return False
+
+
+	# Generate the simulation filelist (Verilator and xsim), the sim-only include dir ($unit-scope
+	# prelude) and the prefixed copies of the custom IPs.
+	# sim_ips: the Xilinx IPs of the DUT, as funcsim netlists (BRAM as Xilinx behavioural model)
+	# sim_units: the custom IPs of the DUT, from the filesets Vivado packaged for them
+	# sim_macros: the macros the simulators define, which keep their name in the custom IPs
+	def config_sim(self, flist_path: str, siminc_dir: str, sim_ips: list[str], sim_units: list[str], sim_macros: list[str]) -> None:
+		root = os.environ.get("SIMPLYV_ROOT_DIR")
+		if root is None:
+			raise ValueError("SIMPLYV_ROOT_DIR not set: source settings.sh first")
+		if not sim_units:
+			raise ValueError("config_sim: no custom IP given (SIM_UNITS, set by make sim)")
+
+		# 1. Prelude: puts the $unit-scope typedefs in front of every compilation
+		os.makedirs(siminc_dir, exist_ok=True)
+		xilinx_rtl = os.path.join(root, "hw", "xilinx", "rtl")
+		headers_root = os.path.join(xilinx_rtl, "headers")
+		prelude_path = os.path.join(siminc_dir, "_prelude.sv")
+		Path(prelude_path).write_text(
+			"// Auto-generated: puts the $unit-scope typedefs in front of every compilation\n"
+			'`include "simplyv_axi.svh"\n'
+			'`include "simplyv_mem.svh"\n')
+
+		sim_dir = os.path.join(root, "hw", "xilinx", "sim")
+		ips_root = Path(root, "hw", "xilinx", "ips")
+		def gen_dir(ip):
+			ip_dir = next(ips_root.glob(f"*/{ip}"), None)
+			if ip_dir is None:
+				raise ValueError(f"{ip} not found in {ips_root}")
+			path = ip_dir / "build" / f"{ip}_prj.gen" / "sources_1" / "ip" / ip
+			if not path.is_dir():
+				raise ValueError(f"{ip} is not built: {path} not found")
+			return path
+
+		# Source of a build whose name follows the Vivado version: the only match of pattern
+		def versioned(path, pattern):
+			files = sorted(path.glob(pattern))
+			if len(files) != 1:
+				raise ValueError(f"one {pattern} expected in {path}, found {[f.name for f in files]}")
+			return files[0]
+
+		# 2. Custom IPs, from their builds: each one is an isolated code base, so it takes a copy of
+		# its packaged fileset with every name prefixed with the IP name. The headers and the
+		# package of the SoC are not copied: they are compiled once, from the tree
+		shared = [
+				os.path.join(headers_root, "simplyv_axi.svh"),
+				os.path.join(headers_root, "simplyv_mem.svh"),
+				os.path.join(xilinx_rtl, "simplyv_pkg.sv"),
+			]
+		unit_dirs = [os.path.join(os.path.dirname(flist_path), unit) for unit in sim_units]
+		for unit, unit_dir in zip(sim_units, unit_dirs):
+			prefix_unit(unit, gen_dir(unit), shared, unit_dir, sim_macros)
+
+		# 3. Xilinx IPs, from their OOC builds: funcsim netlists; BRAM has an encrypted core, so
+		# it takes the plaintext behavioural model (one shared blk_mem_gen)
+		ip_files = [str(gen_dir(ip) / "sim" / f"{ip}.v") if ip.startswith("xlnx_bram_")
+					else str(gen_dir(ip) / f"{ip}_sim_netlist.v") for ip in sim_ips]
+		bram_ips = [ip for ip in sim_ips if ip.startswith("xlnx_bram_")]
+		if bram_ips:
+			ip_files.append(str(versioned(gen_dir(bram_ips[0]) / "simulation", "blk_mem_gen_*.v")))
+		# xlnx_axi_dwidth_64_to_32_converter (64-bit SoCs): its netlist has an encrypted fifo_generator,
+		# so it takes its plaintext sources. Only the top module of the FIFO is encrypted: the
+		# plaintext behavioural model of the same build takes its name, in a generated copy.
+		# The name follows the Vivado version (fifo_generator_v13_2_11 on 2024.2): it is read
+		# from the source that instantiates it
+		if self.XLEN == 64:
+			dwidth_dir = gen_dir("xlnx_axi_dwidth_64_to_32_converter")
+			data_fifo_path = versioned(dwidth_dir / "hdl", "axi_data_fifo_*_vl_rfs.v")
+			fifo_names = set(re.findall(r"\bfifo_generator_v\d+_\d+_\d+\b", data_fifo_path.read_text()))
+			if len(fifo_names) != 1:
+				raise ValueError(f"one fifo_generator expected in {data_fifo_path}, found {sorted(fifo_names)}")
+			fifo_model = (dwidth_dir / "simulation" / "fifo_generator_vlog_beh.v").read_text()
+			fifo_model = re.sub(r"\bmodule fifo_generator_vlog_beh\b", "module " + fifo_names.pop(), fifo_model)
+			fifo_path = os.path.join(os.path.dirname(flist_path), "fifo_generator.v")
+			Path(fifo_path).write_text(fifo_model)
+			ip_files.append(fifo_path)
+			ip_files.append(str(data_fifo_path))
+			ip_files.append(str(versioned(dwidth_dir / "hdl", "axi_dwidth_converter_*_vl_rfs.v")))
+			ip_files.append(str(dwidth_dir / "sim" / "xlnx_axi_dwidth_64_to_32_converter.v"))
+
+		flist_template = Sim_Flist_Template(
+				incdirs=[xilinx_rtl, headers_root] + unit_dirs,
+				prelude_files=[prelude_path],
+				rtl_roots=unit_dirs + [xilinx_rtl],
+				extra_files=ip_files + [os.path.join(sim_dir, "simplyv_sim_wrapper.sv")],
+			)
+		flist_template.write_to_file(flist_path)
 
 
 

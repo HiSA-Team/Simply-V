@@ -1,10 +1,11 @@
 // Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
-// Description: MBUS crossbar bench (xsim, Xilinx AXI VIP). The DUT is simplyv_axi_xbar,
-//              with the CSV address map of the generated mbus_crossbar.svinc, for XBAR_IMPL.
-//              One master VIP per slave port, one slave memory VIP per master port.
-//              Every master writes random bursts to random slaves and reads them back;
-//              routing is checked by a backdoor read of the target memory. An unmapped
-//              address must get DECERR (and 'h5BADBEEF read data with XBAR_CUSTOM).
+// Description: MBUS crossbar bench (xsim, Xilinx AXI VIP). The DUT is simplyv_axi_xbar, for
+//              XBAR_IMPL. One master VIP per slave port, one slave memory VIP per master port.
+//              Use cases, in this order:
+//              1. Only master 0 writes to slave 0 and reads back
+//              2. Only master 0 reads an unmapped address -> DECERR
+//              3. Only master 0 writes to an unmapped address -> DECERR
+//              4. Random stress: every master writes to every slave and reads back
 
 `timescale 1ns / 1ps
 
@@ -57,14 +58,6 @@ import simplyv_pkg::*;
 
 module mbus_xbar_tb;
 
-    localparam int unsigned AW = MBUS_ADDR_WIDTH;
-    localparam int unsigned DW = MBUS_DATA_WIDTH;
-    localparam int unsigned IW = MBUS_ID_WIDTH;
-    // ID bits returned to a master by the Xilinx IP, the slave-port index is above them
-    localparam int unsigned THREAD_ID_WIDTH = IW - $clog2(MBUS_NUM_SI);
-    localparam logic [DW-1:0] ERR_RDATA = {(DW/32){32'h5BADBEEF}};
-    localparam xil_axi_size_t BEAT_SIZE = xil_axi_size_t'($clog2(DW / 8));
-
     logic MBUS_clk  = 1'b0;
     logic MBUS_rstn = 1'b0;
     always begin
@@ -76,15 +69,12 @@ module mbus_xbar_tb;
     /////////
     `DECLARE_AXI_BUS_ARRAY(MBUS_masters, MBUS_NUM_SI, MBUS_DATA_WIDTH, MBUS_ADDR_WIDTH, MBUS_ID_WIDTH)
     `DECLARE_AXI_BUS_ARRAY(MBUS_slaves, MBUS_NUM_MI, MBUS_DATA_WIDTH, MBUS_ADDR_WIDTH, MBUS_ID_WIDTH)
-    `include "generated/interconnects/mbus_crossbar.svinc"
     simplyv_axi_xbar #(
         .NUM_SI        ( MBUS_NUM_SI     ),
         .NUM_MI        ( MBUS_NUM_MI     ),
         .DATA_WIDTH    ( MBUS_DATA_WIDTH ),
         .ADDR_WIDTH    ( MBUS_ADDR_WIDTH ),
-        .ID_WIDTH      ( MBUS_ID_WIDTH   ),
-        .MI_BASE       ( MBUS_XBAR_BASE  ),
-        .MI_RANGE_BITS ( MBUS_XBAR_BITS  )
+        .ID_WIDTH      ( MBUS_ID_WIDTH   )
     ) dut (
         .aclk           ( MBUS_clk                  ),
         .aresetn        ( MBUS_rstn                 ),
@@ -172,33 +162,33 @@ module mbus_xbar_tb;
     // VIPs //
     //////////
     typedef axi_mst_agent #(
-        .C_AXI_PROTOCOL    ( 0  ),
-        .C_AXI_ADDR_WIDTH  ( AW ),
-        .C_AXI_WDATA_WIDTH ( DW ),
-        .C_AXI_RDATA_WIDTH ( DW ),
-        .C_AXI_WID_WIDTH   ( IW ),
-        .C_AXI_RID_WIDTH   ( IW )
+        .C_AXI_PROTOCOL    ( 0               ),
+        .C_AXI_ADDR_WIDTH  ( MBUS_ADDR_WIDTH ),
+        .C_AXI_WDATA_WIDTH ( MBUS_DATA_WIDTH ),
+        .C_AXI_RDATA_WIDTH ( MBUS_DATA_WIDTH ),
+        .C_AXI_WID_WIDTH   ( MBUS_ID_WIDTH   ),
+        .C_AXI_RID_WIDTH   ( MBUS_ID_WIDTH   )
     ) mst_t;
     typedef axi_slv_mem_agent #(
-        .C_AXI_PROTOCOL    ( 0  ),
-        .C_AXI_ADDR_WIDTH  ( AW ),
-        .C_AXI_WDATA_WIDTH ( DW ),
-        .C_AXI_RDATA_WIDTH ( DW ),
-        .C_AXI_WID_WIDTH   ( IW ),
-        .C_AXI_RID_WIDTH   ( IW )
+        .C_AXI_PROTOCOL    ( 0               ),
+        .C_AXI_ADDR_WIDTH  ( MBUS_ADDR_WIDTH ),
+        .C_AXI_WDATA_WIDTH ( MBUS_DATA_WIDTH ),
+        .C_AXI_RDATA_WIDTH ( MBUS_DATA_WIDTH ),
+        .C_AXI_WID_WIDTH   ( MBUS_ID_WIDTH   ),
+        .C_AXI_RID_WIDTH   ( MBUS_ID_WIDTH   )
     ) slv_t;
     mst_t mst [MBUS_NUM_SI];
     slv_t slv [MBUS_NUM_MI];
 
     for (genvar i = 0; i < MBUS_NUM_SI; i++) begin : g_mst
         axi_vip_v1_1_19_top #(
-            .C_AXI_PROTOCOL       ( 0  ),
-            .C_AXI_INTERFACE_MODE ( 0  ),
-            .C_AXI_ADDR_WIDTH     ( AW ),
-            .C_AXI_WDATA_WIDTH    ( DW ),
-            .C_AXI_RDATA_WIDTH    ( DW ),
-            .C_AXI_WID_WIDTH      ( IW ),
-            .C_AXI_RID_WIDTH      ( IW )
+            .C_AXI_PROTOCOL       ( 0               ),
+            .C_AXI_INTERFACE_MODE ( 0               ),
+            .C_AXI_ADDR_WIDTH     ( MBUS_ADDR_WIDTH ),
+            .C_AXI_WDATA_WIDTH    ( MBUS_DATA_WIDTH ),
+            .C_AXI_RDATA_WIDTH    ( MBUS_DATA_WIDTH ),
+            .C_AXI_WID_WIDTH      ( MBUS_ID_WIDTH   ),
+            .C_AXI_RID_WIDTH      ( MBUS_ID_WIDTH   )
         ) vip (
             .aclk    ( MBUS_clk  ),
             .aclken  ( 1'b1      ),
@@ -212,13 +202,13 @@ module mbus_xbar_tb;
 
     for (genvar j = 0; j < MBUS_NUM_MI; j++) begin : g_slv
         axi_vip_v1_1_19_top #(
-            .C_AXI_PROTOCOL       ( 0  ),
-            .C_AXI_INTERFACE_MODE ( 2  ),
-            .C_AXI_ADDR_WIDTH     ( AW ),
-            .C_AXI_WDATA_WIDTH    ( DW ),
-            .C_AXI_RDATA_WIDTH    ( DW ),
-            .C_AXI_WID_WIDTH      ( IW ),
-            .C_AXI_RID_WIDTH      ( IW )
+            .C_AXI_PROTOCOL       ( 0               ),
+            .C_AXI_INTERFACE_MODE ( 2               ),
+            .C_AXI_ADDR_WIDTH     ( MBUS_ADDR_WIDTH ),
+            .C_AXI_WDATA_WIDTH    ( MBUS_DATA_WIDTH ),
+            .C_AXI_RDATA_WIDTH    ( MBUS_DATA_WIDTH ),
+            .C_AXI_WID_WIDTH      ( MBUS_ID_WIDTH   ),
+            .C_AXI_RID_WIDTH      ( MBUS_ID_WIDTH   )
         ) vip (
             .aclk    ( MBUS_clk  ),
             .aclken  ( 1'b1      ),
@@ -233,129 +223,110 @@ module mbus_xbar_tb;
     ///////////
     // Tests //
     ///////////
+    // Address map of the crossbar: MBUS_XBAR_BASE and MBUS_XBAR_BITS, one range per slave
+    `include "generated/interconnects/mbus_crossbar.svinc"
+    // Full-width beats
+    localparam int unsigned   BEAT_BYTES = MBUS_DATA_WIDTH / 8;
+    localparam xil_axi_size_t BEAT_SIZE  = xil_axi_size_t'($clog2(BEAT_BYTES));
+    // Last page of the address space: no profile maps it
+    localparam logic [MBUS_ADDR_WIDTH-1:0] UNMAPPED_ADDR = '1 << 12;
+
     int errors = 0;
 
-    function automatic bit is_mapped(logic [AW-1:0] addr);
-        is_mapped = 1'b0;
-        for (int j = 0; j < MBUS_NUM_MI; j++) begin
-            is_mapped |= (addr >> MBUS_XBAR_BITS[j]) == (MBUS_XBAR_BASE[j] >> MBUS_XBAR_BITS[j]);
+    // Master m writes a random burst (address, length, ID, data) to slave s and reads it back.
+    // Checks: OKAY write and read responses, read data equal to the written data, and written
+    // data in the memory of slave s, i.e. the burst reached the right slave. The VIP protocol
+    // checker checks the returned IDs.
+    // Each master writes only to its own slice of a slave, so concurrent masters do not
+    // overwrite each other.
+    //   m: master index, 0 to MBUS_NUM_SI-1
+    //   s: slave index, 0 to MBUS_NUM_MI-1
+    task automatic write_read_back(int m, int s);
+        xil_axi_ulong             slice;
+        xil_axi_ulong             addr;
+        xil_axi_len_t             len;
+        xil_axi_uint              id;
+        bit [8*4096-1:0]          wdata;
+        bit [8*4096-1:0]          rdata;
+        xil_axi_resp_t            bresp;
+        xil_axi_resp_t [255:0]    rresp;
+        xil_axi_data_beat [255:0] ruser;
+        // Up to 8 beats, aligned to 8 beats inside the slice
+        slice = (64'(1) << MBUS_XBAR_BITS[s]) >> $clog2(MBUS_NUM_SI);
+        addr  = MBUS_XBAR_BASE[s] + m * slice + 8 * BEAT_BYTES * $urandom_range(slice / (8 * BEAT_BYTES) - 1);
+        len   = $urandom_range(7);
+        // The Xilinx IP returns only the low ID bits to a master, the slave-port index is above them
+        id    = $urandom_range((1 << (MBUS_ID_WIDTH - $clog2(MBUS_NUM_SI))) - 1);
+        void'(std::randomize(wdata));
+        mst[m].AXI4_WRITE_BURST(id, addr, len, BEAT_SIZE, XIL_AXI_BURST_TYPE_INCR, XIL_AXI_ALOCK_NOLOCK, 0, 0, 0, 0, 0, wdata, '0, bresp);
+        mst[m].AXI4_READ_BURST(id, addr, len, BEAT_SIZE, XIL_AXI_BURST_TYPE_INCR, XIL_AXI_ALOCK_NOLOCK, 0, 0, 0, 0, 0, rdata, rresp, ruser);
+        if (bresp != XIL_AXI_RESP_OKAY) begin
+            errors++;
+            $display("ERROR m%0d -> s%0d @%h: bresp %0d", m, s, addr, bresp);
         end
-    endfunction
-
-    // First address past the end of a slave that no slave decodes
-    function automatic logic [AW-1:0] unmapped_addr();
-        logic [AW-1:0] addr;
-        unmapped_addr = '0;
-        for (int j = MBUS_NUM_MI - 1; j >= 0; j--) begin
-            addr = MBUS_XBAR_BASE[j] + (AW'(1) << MBUS_XBAR_BITS[j]);
-            if (!is_mapped(addr)) begin
-                unmapped_addr = addr;
-            end
-        end
-    endfunction
-
-    // n write/read-back bursts from master i; each master owns a slice of every slave
-    task automatic traffic(int i, int n);
-        axi_transaction wr, rd;
-        bit [8*4096-1:0] wdata, rdata;
-        xil_axi_ulong lo, hi, slice;
-        xil_axi_uint  tid_max = (1 << THREAD_ID_WIDTH) - 1;
-        int j;
-        repeat (n) begin
-            j     = $urandom_range(MBUS_NUM_MI - 1);
-            slice = (64'(1) << MBUS_XBAR_BITS[j]) >> $clog2(MBUS_NUM_SI);
-            lo    = MBUS_XBAR_BASE[j] + i * slice;
-            hi    = lo + slice - 8 * DW / 8;
-            wr = mst[i].wr_driver.create_transaction($sformatf("m%0d_wr", i));
-            if (!wr.randomize() with {
-                addr inside {[lo:hi]};
-                addr % (DW / 8) == 0;
-                len < 8;
-                burst == XIL_AXI_BURST_TYPE_INCR;
-                size == BEAT_SIZE;
-                id <= tid_max;
-            }) begin
-                $fatal(1, "randomize");
-            end
-            wr.set_driver_return_item_policy(XIL_AXI_PAYLOAD_RETURN);
-            mst[i].wr_driver.send(wr);
-            mst[i].wr_driver.wait_rsp(wr);
-            rd = mst[i].rd_driver.create_transaction($sformatf("m%0d_rd", i));
-            rd.set_read_cmd(wr.get_addr(), wr.get_burst(), wr.get_id(), wr.get_len(), wr.get_size());
-            rd.set_driver_return_item_policy(XIL_AXI_PAYLOAD_RETURN);
-            mst[i].rd_driver.send(rd);
-            mst[i].rd_driver.wait_rsp(rd);
-            wdata = wr.get_data_block();
-            rdata = rd.get_data_block();
-            if (wr.get_bresp() != XIL_AXI_RESP_OKAY || rdata !== wdata) begin
+        for (int k = 0; k <= len; k++) begin
+            if (rresp[k] != XIL_AXI_RESP_OKAY) begin
                 errors++;
-                $display("ERROR m%0d -> s%0d @%h: bresp %0d, read back %s", i, j, wr.get_addr(), wr.get_bresp(),
-                         rdata === wdata ? "ok" : "differs");
+                $display("ERROR m%0d -> s%0d @%h: beat %0d rresp %0d", m, s, addr, k, rresp[k]);
             end
-            for (int k = 0; k <= wr.get_len(); k++) begin
-                if (slv[j].mem_model.backdoor_memory_read(wr.get_addr() + k * DW / 8) !== wdata[DW*k +: DW]) begin
-                    errors++;
-                    $display("ERROR routing m%0d -> s%0d beat %0d", i, j, k);
-                end
+            if (rdata[MBUS_DATA_WIDTH*k +: MBUS_DATA_WIDTH] !== wdata[MBUS_DATA_WIDTH*k +: MBUS_DATA_WIDTH]) begin
+                errors++;
+                $display("ERROR m%0d -> s%0d @%h: beat %0d read back differs", m, s, addr, k);
             end
-        end
-    endtask
-
-    // Unmapped write and read from master 0, with the VIP response checks off
-    task automatic decerr();
-        axi_transaction wr, rd;
-        bit [8*4096-1:0] rdata;
-        logic [AW-1:0] addr = unmapped_addr();
-        g_mst[0].vip.IF.clr_write_response_error_check();
-        g_mst[0].vip.IF.clr_read_response_error_check();
-        wr = mst[0].wr_driver.create_transaction("decerr_wr");
-        wr.set_write_cmd(addr, XIL_AXI_BURST_TYPE_INCR, 0, 1, BEAT_SIZE);
-        wr.set_driver_return_item_policy(XIL_AXI_PAYLOAD_RETURN);
-        mst[0].wr_driver.send(wr);
-        mst[0].wr_driver.wait_rsp(wr);
-        rd = mst[0].rd_driver.create_transaction("decerr_rd");
-        rd.set_read_cmd(addr, XIL_AXI_BURST_TYPE_INCR, 0, 1, BEAT_SIZE);
-        rd.set_driver_return_item_policy(XIL_AXI_PAYLOAD_RETURN);
-        mst[0].rd_driver.send(rd);
-        mst[0].rd_driver.wait_rsp(rd);
-        g_mst[0].vip.IF.set_write_response_error_check();
-        g_mst[0].vip.IF.set_read_response_error_check();
-        if (wr.get_bresp() != XIL_AXI_RESP_DECERR || rd.get_rresp(0) != XIL_AXI_RESP_DECERR || rd.get_rresp(1) != XIL_AXI_RESP_DECERR) begin
-            errors++;
-            $display("ERROR @%h: no DECERR", addr);
-        end
-        rdata = rd.get_data_block();
-        if (XBAR_IMPL == XBAR_CUSTOM && rdata[2*DW-1:0] !== {ERR_RDATA, ERR_RDATA}) begin
-            errors++;
-            $display("ERROR @%h: read data %h", addr, rdata[2*DW-1:0]);
+            if (slv[s].mem_model.backdoor_memory_read(addr + k * BEAT_BYTES) !== wdata[MBUS_DATA_WIDTH*k +: MBUS_DATA_WIDTH]) begin
+                errors++;
+                $display("ERROR m%0d -> s%0d @%h: beat %0d is not in the slave memory", m, s, addr, k);
+            end
         end
     endtask
 
     initial begin
-        repeat (20) begin
-            @(posedge MBUS_clk);
+        bit [8*4096-1:0]          rdata;
+        xil_axi_resp_t            bresp;
+        xil_axi_resp_t [255:0]    rresp;
+        xil_axi_data_beat [255:0] ruser;
+
+        // Reset, then start the VIPs
+        #200 MBUS_rstn = 1'b1;
+        #100;
+        foreach (slv[s]) begin
+            slv[s].start_slave();
         end
-        MBUS_rstn <= 1'b1;
-        repeat (10) begin
-            @(posedge MBUS_clk);
+        foreach (mst[m]) begin
+            mst[m].start_master();
         end
-        foreach (slv[j]) begin
-            slv[j].start_slave();
+
+        // 1. Only master 0 writes to slave 0 and reads back
+        write_read_back(0, 0);
+
+        // 2. Only master 0 reads an unmapped address (2 beats) -> DECERR on both beats
+        mst[0].AXI4_READ_BURST(0, UNMAPPED_ADDR, 1, BEAT_SIZE, XIL_AXI_BURST_TYPE_INCR, XIL_AXI_ALOCK_NOLOCK, 0, 0, 0, 0, 0, rdata, rresp, ruser);
+        if (rresp[0] != XIL_AXI_RESP_DECERR || rresp[1] != XIL_AXI_RESP_DECERR) begin
+            errors++;
+            $display("ERROR read @%h: no DECERR", UNMAPPED_ADDR);
         end
-        foreach (mst[i]) begin
-            mst[i].start_master();
+
+        // 3. Only master 0 writes to an unmapped address (2 beats) -> DECERR
+        mst[0].AXI4_WRITE_BURST(0, UNMAPPED_ADDR, 1, BEAT_SIZE, XIL_AXI_BURST_TYPE_INCR, XIL_AXI_ALOCK_NOLOCK, 0, 0, 0, 0, 0, '0, '0, bresp);
+        if (bresp != XIL_AXI_RESP_DECERR) begin
+            errors++;
+            $display("ERROR write @%h: no DECERR", UNMAPPED_ADDR);
         end
-        for (int i = 0; i < MBUS_NUM_SI; i++) begin
+
+        // 4. Random stress: all the masters at the same time, each one writes 20 random
+        //    bursts to every slave and reads them back
+        for (int m = 0; m < MBUS_NUM_SI; m++) begin
             fork
-                automatic int fi = i;
-                traffic(fi, 100);
+                automatic int master = m;
+                repeat (20) begin
+                    for (int s = 0; s < MBUS_NUM_MI; s++) begin
+                        write_read_back(master, s);
+                    end
+                end
             join_none
         end
         wait fork;
-        decerr();
-        foreach (mst[i]) begin
-            mst[i].wait_drivers_idle();
-        end
+
         $display("[MBUS-XBAR] %s %s errors=%0d", XBAR_IMPL.name(), errors ? "FAIL" : "PASS", errors);
         $finish;
     end

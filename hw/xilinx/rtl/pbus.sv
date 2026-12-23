@@ -394,14 +394,11 @@ module peripheral_bus #(
     );
 
     // AXI Lite crossbar
-    `include "generated/interconnects/pbus_crossbar.svinc"
     simplyv_axilite_xbar #(
         .NUM_SI             ( PBUS_NUM_SI     ),
         .NUM_MI             ( PBUS_NUM_MI     ),
         .DATA_WIDTH         ( PBUS_DATA_WIDTH ),
-        .ADDR_WIDTH         ( PBUS_ADDR_WIDTH ),
-        .MI_BASE            ( PBUS_XBAR_BASE  ),
-        .MI_RANGE_BITS      ( PBUS_XBAR_BITS  )
+        .ADDR_WIDTH         ( PBUS_ADDR_WIDTH )
     ) pbus_xbar_u (
         .aclk               ( PBUS_clock_i  ),
         .aresetn            ( PBUS_reset_ni ),

@@ -1,15 +1,134 @@
 // Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
-// Description: AXI4-Lite crossbar, NUM_SI slave ports to NUM_MI master ports.
-//              Address decode on MI_BASE/MI_RANGE_BITS (one range per master port),
-//              round-robin arbitration per master port, DECERR on unmapped addresses.
+// Description: PBUS crossbar. On XBAR_IMPL, simplyv_axilite_xbar wraps the
+//              xlnx_pbus_crossbar IP or simplyv_axilite_xbar_rtl with the generated
+//              address map.
+//              simplyv_axilite_xbar_rtl is an AXI4-Lite crossbar, NUM_SI slave ports to
+//              NUM_MI master ports. Address decode on MI_BASE/MI_RANGE_BITS (one range
+//              per master port), round-robin arbitration per master port, DECERR on
+//              unmapped addresses.
 //              AXI-Lite has no IDs: the owner of each master port is recorded until
 //              the response returns. AW and W are independent handshakes, so a slave
 //              that holds AWREADY until WVALID cannot deadlock the crossbar.
-//              simplyv_axilite_xbar is the PBUS crossbar: this RTL (simplyv_axilite_xbar_rtl)
-//              or the xlnx_pbus_crossbar IP, on XBAR_IMPL.
 // NOTE: one outstanding transaction per port and channel.
 
+import simplyv_pkg::*;
+
 `include "simplyv_axi.svh"
+
+module simplyv_axilite_xbar #(
+    parameter int unsigned NUM_SI     = 1,
+    parameter int unsigned NUM_MI     = 2,
+    parameter int unsigned DATA_WIDTH = 32,
+    parameter int unsigned ADDR_WIDTH = 32
+) (
+    input  logic aclk,
+    input  logic aresetn,
+
+    `DEFINE_AXILITE_SLAVE_PORTS_ARRAY(s, NUM_SI, DATA_WIDTH, ADDR_WIDTH),
+    `DEFINE_AXILITE_MASTER_PORTS_ARRAY(m, NUM_MI, DATA_WIDTH, ADDR_WIDTH)
+);
+
+    generate
+    if (simplyv_pkg::XBAR_IMPL == simplyv_pkg::XBAR_CUSTOM) begin : xbar_custom
+        // Address map, defined with XBAR_CUSTOM only
+        `include "generated/interconnects/pbus_crossbar.svinc"
+        simplyv_axilite_xbar_rtl #(
+            .NUM_SI        ( NUM_SI         ),
+            .NUM_MI        ( NUM_MI         ),
+            .DATA_WIDTH    ( DATA_WIDTH     ),
+            .ADDR_WIDTH    ( ADDR_WIDTH     ),
+            .MI_BASE       ( PBUS_XBAR_BASE ),
+            .MI_RANGE_BITS ( PBUS_XBAR_BITS )
+        ) xbar_u (
+            .aclk              ( aclk              ),
+            .aresetn           ( aresetn           ),
+            .s_axilite_awaddr  ( s_axilite_awaddr  ),
+            .s_axilite_awprot  ( s_axilite_awprot  ),
+            .s_axilite_awvalid ( s_axilite_awvalid ),
+            .s_axilite_awready ( s_axilite_awready ),
+            .s_axilite_wdata   ( s_axilite_wdata   ),
+            .s_axilite_wstrb   ( s_axilite_wstrb   ),
+            .s_axilite_wvalid  ( s_axilite_wvalid  ),
+            .s_axilite_wready  ( s_axilite_wready  ),
+            .s_axilite_bresp   ( s_axilite_bresp   ),
+            .s_axilite_bvalid  ( s_axilite_bvalid  ),
+            .s_axilite_bready  ( s_axilite_bready  ),
+            .s_axilite_araddr  ( s_axilite_araddr  ),
+            .s_axilite_arprot  ( s_axilite_arprot  ),
+            .s_axilite_arvalid ( s_axilite_arvalid ),
+            .s_axilite_arready ( s_axilite_arready ),
+            .s_axilite_rdata   ( s_axilite_rdata   ),
+            .s_axilite_rresp   ( s_axilite_rresp   ),
+            .s_axilite_rvalid  ( s_axilite_rvalid  ),
+            .s_axilite_rready  ( s_axilite_rready  ),
+            .m_axilite_awaddr  ( m_axilite_awaddr  ),
+            .m_axilite_awprot  ( m_axilite_awprot  ),
+            .m_axilite_awvalid ( m_axilite_awvalid ),
+            .m_axilite_awready ( m_axilite_awready ),
+            .m_axilite_wdata   ( m_axilite_wdata   ),
+            .m_axilite_wstrb   ( m_axilite_wstrb   ),
+            .m_axilite_wvalid  ( m_axilite_wvalid  ),
+            .m_axilite_wready  ( m_axilite_wready  ),
+            .m_axilite_bresp   ( m_axilite_bresp   ),
+            .m_axilite_bvalid  ( m_axilite_bvalid  ),
+            .m_axilite_bready  ( m_axilite_bready  ),
+            .m_axilite_araddr  ( m_axilite_araddr  ),
+            .m_axilite_arprot  ( m_axilite_arprot  ),
+            .m_axilite_arvalid ( m_axilite_arvalid ),
+            .m_axilite_arready ( m_axilite_arready ),
+            .m_axilite_rdata   ( m_axilite_rdata   ),
+            .m_axilite_rresp   ( m_axilite_rresp   ),
+            .m_axilite_rvalid  ( m_axilite_rvalid  ),
+            .m_axilite_rready  ( m_axilite_rready  )
+        );
+    end else begin : xbar_xilinx
+        // Xilinx IP: address map from its config.tcl
+        xlnx_pbus_crossbar xbar_u (
+            .aclk          ( aclk              ),
+            .aresetn       ( aresetn           ),
+            .s_axi_awaddr  ( s_axilite_awaddr  ),
+            .s_axi_awprot  ( s_axilite_awprot  ),
+            .s_axi_awvalid ( s_axilite_awvalid ),
+            .s_axi_awready ( s_axilite_awready ),
+            .s_axi_wdata   ( s_axilite_wdata   ),
+            .s_axi_wstrb   ( s_axilite_wstrb   ),
+            .s_axi_wvalid  ( s_axilite_wvalid  ),
+            .s_axi_wready  ( s_axilite_wready  ),
+            .s_axi_bresp   ( s_axilite_bresp   ),
+            .s_axi_bvalid  ( s_axilite_bvalid  ),
+            .s_axi_bready  ( s_axilite_bready  ),
+            .s_axi_araddr  ( s_axilite_araddr  ),
+            .s_axi_arprot  ( s_axilite_arprot  ),
+            .s_axi_arvalid ( s_axilite_arvalid ),
+            .s_axi_arready ( s_axilite_arready ),
+            .s_axi_rdata   ( s_axilite_rdata   ),
+            .s_axi_rresp   ( s_axilite_rresp   ),
+            .s_axi_rvalid  ( s_axilite_rvalid  ),
+            .s_axi_rready  ( s_axilite_rready  ),
+            .m_axi_awaddr  ( m_axilite_awaddr  ),
+            .m_axi_awprot  ( m_axilite_awprot  ),
+            .m_axi_awvalid ( m_axilite_awvalid ),
+            .m_axi_awready ( m_axilite_awready ),
+            .m_axi_wdata   ( m_axilite_wdata   ),
+            .m_axi_wstrb   ( m_axilite_wstrb   ),
+            .m_axi_wvalid  ( m_axilite_wvalid  ),
+            .m_axi_wready  ( m_axilite_wready  ),
+            .m_axi_bresp   ( m_axilite_bresp   ),
+            .m_axi_bvalid  ( m_axilite_bvalid  ),
+            .m_axi_bready  ( m_axilite_bready  ),
+            .m_axi_araddr  ( m_axilite_araddr  ),
+            .m_axi_arprot  ( m_axilite_arprot  ),
+            .m_axi_arvalid ( m_axilite_arvalid ),
+            .m_axi_arready ( m_axilite_arready ),
+            .m_axi_rdata   ( m_axilite_rdata   ),
+            .m_axi_rresp   ( m_axilite_rresp   ),
+            .m_axi_rvalid  ( m_axilite_rvalid  ),
+            .m_axi_rready  ( m_axilite_rready  )
+        );
+    end
+    endgenerate
+
+endmodule
 
 module simplyv_axilite_xbar_rtl #(
     parameter int unsigned NUM_SI     = 1,
@@ -248,121 +367,5 @@ module simplyv_axilite_xbar_rtl #(
             end
         end
     end
-
-endmodule
-
-// PBUS crossbar: the RTL above (XBAR_IMPL = XBAR_CUSTOM) or the Xilinx axi_crossbar IP
-module simplyv_axilite_xbar #(
-    parameter int unsigned NUM_SI     = 1,
-    parameter int unsigned NUM_MI     = 2,
-    parameter int unsigned DATA_WIDTH = 32,
-    parameter int unsigned ADDR_WIDTH = 32,
-    parameter logic [NUM_MI-1:0][ADDR_WIDTH-1:0] MI_BASE       = '0,
-    parameter logic [NUM_MI-1:0][7:0]            MI_RANGE_BITS = '0
-) (
-    input  logic aclk,
-    input  logic aresetn,
-
-    `DEFINE_AXILITE_SLAVE_PORTS_ARRAY(s, NUM_SI, DATA_WIDTH, ADDR_WIDTH),
-    `DEFINE_AXILITE_MASTER_PORTS_ARRAY(m, NUM_MI, DATA_WIDTH, ADDR_WIDTH)
-);
-
-    generate
-    if (simplyv_pkg::XBAR_IMPL == simplyv_pkg::XBAR_CUSTOM) begin : xbar_custom
-        simplyv_axilite_xbar_rtl #(
-            .NUM_SI        ( NUM_SI        ),
-            .NUM_MI        ( NUM_MI        ),
-            .DATA_WIDTH    ( DATA_WIDTH    ),
-            .ADDR_WIDTH    ( ADDR_WIDTH    ),
-            .MI_BASE       ( MI_BASE       ),
-            .MI_RANGE_BITS ( MI_RANGE_BITS )
-        ) xbar_u (
-            .aclk              ( aclk              ),
-            .aresetn           ( aresetn           ),
-            .s_axilite_awaddr  ( s_axilite_awaddr  ),
-            .s_axilite_awprot  ( s_axilite_awprot  ),
-            .s_axilite_awvalid ( s_axilite_awvalid ),
-            .s_axilite_awready ( s_axilite_awready ),
-            .s_axilite_wdata   ( s_axilite_wdata   ),
-            .s_axilite_wstrb   ( s_axilite_wstrb   ),
-            .s_axilite_wvalid  ( s_axilite_wvalid  ),
-            .s_axilite_wready  ( s_axilite_wready  ),
-            .s_axilite_bresp   ( s_axilite_bresp   ),
-            .s_axilite_bvalid  ( s_axilite_bvalid  ),
-            .s_axilite_bready  ( s_axilite_bready  ),
-            .s_axilite_araddr  ( s_axilite_araddr  ),
-            .s_axilite_arprot  ( s_axilite_arprot  ),
-            .s_axilite_arvalid ( s_axilite_arvalid ),
-            .s_axilite_arready ( s_axilite_arready ),
-            .s_axilite_rdata   ( s_axilite_rdata   ),
-            .s_axilite_rresp   ( s_axilite_rresp   ),
-            .s_axilite_rvalid  ( s_axilite_rvalid  ),
-            .s_axilite_rready  ( s_axilite_rready  ),
-            .m_axilite_awaddr  ( m_axilite_awaddr  ),
-            .m_axilite_awprot  ( m_axilite_awprot  ),
-            .m_axilite_awvalid ( m_axilite_awvalid ),
-            .m_axilite_awready ( m_axilite_awready ),
-            .m_axilite_wdata   ( m_axilite_wdata   ),
-            .m_axilite_wstrb   ( m_axilite_wstrb   ),
-            .m_axilite_wvalid  ( m_axilite_wvalid  ),
-            .m_axilite_wready  ( m_axilite_wready  ),
-            .m_axilite_bresp   ( m_axilite_bresp   ),
-            .m_axilite_bvalid  ( m_axilite_bvalid  ),
-            .m_axilite_bready  ( m_axilite_bready  ),
-            .m_axilite_araddr  ( m_axilite_araddr  ),
-            .m_axilite_arprot  ( m_axilite_arprot  ),
-            .m_axilite_arvalid ( m_axilite_arvalid ),
-            .m_axilite_arready ( m_axilite_arready ),
-            .m_axilite_rdata   ( m_axilite_rdata   ),
-            .m_axilite_rresp   ( m_axilite_rresp   ),
-            .m_axilite_rvalid  ( m_axilite_rvalid  ),
-            .m_axilite_rready  ( m_axilite_rready  )
-        );
-    end else begin : xbar_xilinx
-        // Xilinx IP: address map from its config.tcl
-        xlnx_pbus_crossbar xbar_u (
-            .aclk          ( aclk              ),
-            .aresetn       ( aresetn           ),
-            .s_axi_awaddr  ( s_axilite_awaddr  ),
-            .s_axi_awprot  ( s_axilite_awprot  ),
-            .s_axi_awvalid ( s_axilite_awvalid ),
-            .s_axi_awready ( s_axilite_awready ),
-            .s_axi_wdata   ( s_axilite_wdata   ),
-            .s_axi_wstrb   ( s_axilite_wstrb   ),
-            .s_axi_wvalid  ( s_axilite_wvalid  ),
-            .s_axi_wready  ( s_axilite_wready  ),
-            .s_axi_bresp   ( s_axilite_bresp   ),
-            .s_axi_bvalid  ( s_axilite_bvalid  ),
-            .s_axi_bready  ( s_axilite_bready  ),
-            .s_axi_araddr  ( s_axilite_araddr  ),
-            .s_axi_arprot  ( s_axilite_arprot  ),
-            .s_axi_arvalid ( s_axilite_arvalid ),
-            .s_axi_arready ( s_axilite_arready ),
-            .s_axi_rdata   ( s_axilite_rdata   ),
-            .s_axi_rresp   ( s_axilite_rresp   ),
-            .s_axi_rvalid  ( s_axilite_rvalid  ),
-            .s_axi_rready  ( s_axilite_rready  ),
-            .m_axi_awaddr  ( m_axilite_awaddr  ),
-            .m_axi_awprot  ( m_axilite_awprot  ),
-            .m_axi_awvalid ( m_axilite_awvalid ),
-            .m_axi_awready ( m_axilite_awready ),
-            .m_axi_wdata   ( m_axilite_wdata   ),
-            .m_axi_wstrb   ( m_axilite_wstrb   ),
-            .m_axi_wvalid  ( m_axilite_wvalid  ),
-            .m_axi_wready  ( m_axilite_wready  ),
-            .m_axi_bresp   ( m_axilite_bresp   ),
-            .m_axi_bvalid  ( m_axilite_bvalid  ),
-            .m_axi_bready  ( m_axilite_bready  ),
-            .m_axi_araddr  ( m_axilite_araddr  ),
-            .m_axi_arprot  ( m_axilite_arprot  ),
-            .m_axi_arvalid ( m_axilite_arvalid ),
-            .m_axi_arready ( m_axilite_arready ),
-            .m_axi_rdata   ( m_axilite_rdata   ),
-            .m_axi_rresp   ( m_axilite_rresp   ),
-            .m_axi_rvalid  ( m_axilite_rvalid  ),
-            .m_axi_rready  ( m_axilite_rready  )
-        );
-    end
-    endgenerate
 
 endmodule
