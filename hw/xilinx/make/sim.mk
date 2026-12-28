@@ -20,9 +20,11 @@ ${XILINX_SIM_IP_ROOT}/ips:
 # TODO152: environment.mk redefines XILINX_VIVADO (xelab aborts on it): restore it for the xsim commands only
 XSIM_ROOT      := $(abspath $(dir $(shell which xsim 2>/dev/null))/..)
 XSIM_ENV       := XILINX_VIVADO=${XSIM_ROOT}
-# axi_vip_v1_1_19: AXI VIP library and module of Vivado 2024.2, also named in the benches
-XSIM_LIBS      := -L xilinx_vip -L axi_vip_v1_1_19 -L unisims_ver
-XSIM_DEFINES   := -d XBAR_IMPL=XBAR_${XBAR_IMPL} -d PBUS_ID_WIDTH=${MBUS_ID_WIDTH} \
+# AXI VIP library of the Vivado in use (axi_vip_v<version>): the benches take the name of
+# its top module from AXI_VIP_TOP
+XSIM_AXI_VIP   := $(notdir $(wildcard ${XSIM_ROOT}/data/xsim/ip/axi_vip_v*))
+XSIM_LIBS      := -L xilinx_vip -L ${XSIM_AXI_VIP} -L unisims_ver
+XSIM_DEFINES   := -d AXI_VIP_TOP=${XSIM_AXI_VIP}_top -d XBAR_IMPL=XBAR_${XBAR_IMPL} -d PBUS_ID_WIDTH=${MBUS_ID_WIDTH} \
 	$(foreach v,MBUS_DATA_WIDTH MBUS_ADDR_WIDTH MBUS_ID_WIDTH MBUS_NUM_SI MBUS_NUM_MI PBUS_NUM_SI \
 	PBUS_NUM_MI HBUS_NUM_SI HBUS_NUM_MI HBUS_ID_WIDTH CORE_SELECTOR,-d $(v)=${$(v)})
 XSIM_XBAR_SRCS := ${XILINX_ROOT}/rtl/simplyv_pkg.sv ${XILINX_ROOT}/rtl/simplyv_axi_err_slv.sv \
