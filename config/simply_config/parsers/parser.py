@@ -10,7 +10,7 @@
 # "properties" and "rules" according to the checks they need to fulfil extending the ones defined by the
 # "father" classes and the validation and checks functions will do the rest.
 
-import pandas as pd
+import csv
 from typing import Any, Callable, NoReturn
 from general.logger import Logger
 from general.error import Missing_Parameter_Error, Invalid_Type_Error, Out_Of_Range_Error
@@ -78,8 +78,9 @@ class Parser(metaclass=SingletonABCMeta):
 
 	def parse_csv(self, file_name: str) -> dict | NoReturn:
 		try:
-			df = pd.read_csv(file_name, sep=",")
-			data = dict(zip(df["Property"], df["Value"]))
+			with open(file_name, mode="r", newline="", encoding="utf-8") as csv_file:
+				reader = csv.DictReader(csv_file, delimiter=",")
+				data = {row["Property"]: row["Value"] for row in reader}
 			self._validate_values(data)
 			return data
 
