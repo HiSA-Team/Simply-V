@@ -51,7 +51,7 @@ Then three different behaviours are possible depending on the position of the `c
 
 In the first case the child bus will use the new added slave interface to address the address space on its father `AFTER` its own address space.
 
-![Loopback_After](./img/oopback_after.png)
+![Loopback_After](./img/loopback_after.png)
 
 In the second case the child bus will use the new added slave interface to address the address space on its father `BEFORE` its own address space.
 
