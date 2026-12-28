@@ -15,7 +15,7 @@ from general.env import Env
 from general.logger import Logger
 from .bus import Bus
 from peripherals.peripheral import Peripheral
-from factories.buses_factory import Buses_Factory
+from catalog import build_bus, set_ddr4_legal_channels
 
 class NonLeafBus(Bus):
 	#These params are empty because they are defined by children classes.
@@ -27,12 +27,11 @@ class NonLeafBus(Bus):
 
 
 	def __init__(self, base_name: str, data_dict: dict, assigned_addr_ranges: Addr_Ranges, axi_addr_width: int,
-				axi_data_width: int, clock_domain: str, clock_frequency: int, father: Optional["NonLeafBus"]):
+				axi_data_width: int, clock_domain: str, clock_frequency: int, father: Optional["NonLeafBus"], spec=None):
 		# init Bus object
 		super().__init__(base_name, data_dict, assigned_addr_ranges, axi_addr_width,
-							axi_data_width, clock_domain, clock_frequency)
+							axi_data_width, clock_domain, clock_frequency, spec)
 		self.env = Env.get_instance()
-		self.buses_factory = Buses_Factory.get_instance()
 		self.logger = Logger.get_instance()
 
 		self.father = father
@@ -40,7 +39,7 @@ class NonLeafBus(Bus):
 		self.loopback_ranges: Addr_Ranges
 		self.LOOPBACK: bool = data_dict["LOOPBACK"]
 		# Set legal ddr4 channels in order to find erroneous ddr4 channels configurations
-		self.peripherals_factory.set_ddr4_legal_channels(self.FULL_NAME, self.DDR4_LEGAL_CHANNELS)
+		set_ddr4_legal_channels(self.FULL_NAME, self.DDR4_LEGAL_CHANNELS)
 		# NonLeafBuses can expose clock to their parent (this is used to generate the svinc clock configuration)
 		# if the clock domain used in the configuration contains the name of the father bus
 		# then this bus isn't generating a clock but it's taking a clock directly from the father
@@ -158,7 +157,7 @@ class NonLeafBus(Bus):
 			domain: str = self._RANGE_CLOCK_DOMAINS[i]
 			# Create bus
 			if("BUS" in node_name):
-				bus = self.buses_factory.create_bus(node_name, bases, widths, domain, \
+				bus = build_bus(node_name, bases, widths, domain, \
 						axi_addr_width=self.ADDR_WIDTH, father = self)
 				self._children_buses.append(bus)
 			# if the name doesn't contain "BUS" treat this addr_range as a peripheral

@@ -9,12 +9,11 @@
 
 from math import ceil, log2
 from typing import cast
-from factories import peripherals_factory
 from general.addr_range import Addr_Ranges
 from general.node import Node
 from general.error import Unsupported_Value_Error, Conflict_Error, Out_Of_Range_Error
 from peripherals.peripheral import Peripheral
-from factories.peripherals_factory import Peripherals_Factory
+from catalog import build_peripheral
 from abc import abstractmethod
 
 class Bus(Node):
@@ -29,10 +28,17 @@ class Bus(Node):
 
 	# Bus Constructor
 	def __init__(self, base_name: str, data_dict: dict, assigned_addr_ranges: Addr_Ranges, axi_addr_width: int,
-					axi_data_width: int, clock_domain: str, clock_frequency: int):
+					axi_data_width: int, clock_domain: str, clock_frequency: int, spec=None):
 		#Create Node object
 		super().__init__(base_name, assigned_addr_ranges, clock_domain, clock_frequency)
-		self.peripherals_factory = Peripherals_Factory.get_instance()
+		if spec is not None:
+			self.spec = spec
+			self.LEGAL_PERIPHERALS = spec.legal_peripherals
+			self.LEGAL_PROTOCOLS = spec.legal_protocols
+			if hasattr(self, "LEGAL_BUSES"):
+				self.LEGAL_BUSES = spec.legal_buses
+			if hasattr(self, "DDR4_LEGAL_CHANNELS"):
+				self.DDR4_LEGAL_CHANNELS = spec.ddr4_legal_channels
 
         #General configuration parameters
 		self.ID_WIDTH			 : int = data_dict["ID_WIDTH"]
@@ -84,7 +90,7 @@ class Bus(Node):
 		peripherals = []
 		for i in range(len(range_names)):
 			start_pos = i * addr_ranges
-			p = self.peripherals_factory.create_peripheral(range_names[i], \
+			p = build_peripheral(range_names[i], \
 						base_addr[start_pos:(start_pos+addr_ranges)], \
 						addr_width[start_pos:(start_pos+addr_ranges)], \
 						clock_domain[i],

@@ -13,10 +13,10 @@ from typing import cast
 
 class LeafBus(Bus):
 	def __init__(self, base_name: str, data_dict: dict, assigned_addr_ranges: Addr_Ranges, axi_addr_width: int,
-					axi_data_width: int, clock_domain: str, clock_frequency: int):
+					axi_data_width: int, clock_domain: str, clock_frequency: int, spec=None):
 
 		super().__init__(base_name, data_dict, assigned_addr_ranges, axi_addr_width,
-						axi_data_width, clock_domain, clock_frequency)
+						axi_data_width, clock_domain, clock_frequency, spec)
 
 		self.IS_CLOCK_GENERATOR: bool = False
 

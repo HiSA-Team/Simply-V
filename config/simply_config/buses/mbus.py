@@ -23,11 +23,11 @@ class MBus(NonLeafBus, metaclass=SingletonABCMeta):
 	DDR4_LEGAL_CHANNELS = (1,)
 
 	def __init__(self, base_name:str, data_dict: dict, assigned_addr_ranges: Addr_Ranges, clock_domain: str,
-				clock_frequency: int, axi_addr_width: int, axi_data_width: int):
+				clock_frequency: int, axi_addr_width: int, axi_data_width: int, spec=None):
 
 		# init NonLeafBus object
 		super().__init__(base_name, data_dict, assigned_addr_ranges, axi_addr_width,
-				axi_data_width, clock_domain, clock_frequency, None)
+				axi_data_width, clock_domain, clock_frequency, None, spec)
 		# Env is the class that manages all the "settings.sh" related values (project's paths and profile configuration)
 		self.env_global = Env.get_instance()
 

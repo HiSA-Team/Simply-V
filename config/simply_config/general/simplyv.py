@@ -22,13 +22,10 @@ from templates.halheader_template import HALheader_Template
 from templates.crossbar_template import Crossbar_Template
 from templates.clocks_template import Clocks_Template
 from templates.ld_template import Ld_Template
-from peripherals.ddr4 import DDR4
-from peripherals.bram import Bram
 from templates.bus_interconnect_template import Bus_Interconnect_Template
 from pathlib import Path
-from factories.buses_factory import Buses_Factory
+from catalog import build_bus, extract_clock_frequency
 from peripherals.peripheral import Peripheral
-from peripherals.uart import Uart
 from .singleton import Singleton
 from buses.mbus import MBus
 from general.node import Node
@@ -48,7 +45,6 @@ class SimplyV(metaclass=Singleton):
 		)
 
 	def __init__(self, system_data: dict):
-		self.buses_factory = Buses_Factory.get_instance()
 		self.logger = Logger.get_instance()
 		self.env = Env.get_instance()
 		self.CORE_SELECTOR: str = system_data["CORE_SELECTOR"]
@@ -59,7 +55,7 @@ class SimplyV(metaclass=Singleton):
 		self.BOOT_MEMORY_BLOCK: str = system_data["BOOT_MEMORY_BLOCK"]
 		self.mbus: MBus
 
-		main_clock_frqz = self.buses_factory.extract_clock_frequency(self.MAIN_CLOCK_DOMAIN)
+		main_clock_frqz = extract_clock_frequency(self.MAIN_CLOCK_DOMAIN)
 
 		if (self.XLEN != 32) and (self.XLEN != 64):
 			raise Unsupported_Value_Error("XLEN", self.XLEN, [32, 64])
@@ -82,7 +78,7 @@ class SimplyV(metaclass=Singleton):
 		assigned_addr_width = [self.PHYSICAL_ADDR_WIDTH]
 		clock_domain = self.MAIN_CLOCK_DOMAIN
 
-		self.mbus = self.buses_factory.create_bus("MBUS", assigned_base_addr, assigned_addr_width, clock_domain,\
+		self.mbus = build_bus("MBUS", assigned_base_addr, assigned_addr_width, clock_domain,\
 												axi_addr_width=self.PHYSICAL_ADDR_WIDTH, axi_data_width=self.XLEN)
 
 		self.mbus.init_configurations()
@@ -258,14 +254,10 @@ class SimplyV(metaclass=Singleton):
 	#		rather than this unstructured list of paths
 	def config_peripherals_ips(self, paths: list[str]) -> None:
 		for p in self.peripherals:
-			# DDR4CHx
-			if isinstance(p, DDR4):
+			if p.spec.config_hook == "ddr4":
 				p.config_ip(paths[0])
-			# BRAM
-			if isinstance(p, Bram):
-				# divide for XLEN_bytes
+			if p.spec.config_hook == "bram":
 				xlen_bytes = int(self.XLEN / 8)
 				p.config_ip(paths[1], xlen_bytes=xlen_bytes)
-			# UART
-			if isinstance(p, Uart):
-			 	p.config_ip(paths[2])
+			if p.spec.config_hook == "uart":
+				p.config_ip(paths[2])
