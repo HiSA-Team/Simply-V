@@ -5,7 +5,8 @@
 int main(){
 
     // Assumed position of GPIOOUT connected to leds
-    uint32_t * gpio_addr = (uint32_t *) 0x20000u;
+    // NOTE: keep this hard-coded and not config-based to have this example fully self-contained.
+    uint32_t * gpio_addr = (uint32_t *) 0x20200;
 
     while(1){
         for(int i = 0; i < 100000; i++);

@@ -73,7 +73,7 @@ class Bus(Node):
 		THREAD_ID_WIDTH = 2 # CVA6 requires this for atomics
 		min_ID_WIDTH = ceil(log2(self.NUM_SI +1)) + THREAD_ID_WIDTH
 		max_ID_WIDTH = 32 # from AXI spec
-		if min_ID_WIDTH > self.ID_WIDTH > max_ID_WIDTH:
+		if min_ID_WIDTH > self.ID_WIDTH or self.ID_WIDTH > max_ID_WIDTH:
 			raise Out_Of_Range_Error("ID_WIDTH", self.ID_WIDTH, min_ID_WIDTH, max_ID_WIDTH)
 
 	# functions used from children classes to implement the "COMPOSITE INTERFACE" functions
