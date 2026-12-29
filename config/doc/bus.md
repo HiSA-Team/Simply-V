@@ -56,7 +56,7 @@ depending on which SoC profile is intended the use.
 
 The Makefile of the {CONFIG_ROOT} must be extended to:
 - Declare the INPUT_{BUSNAME}\_CSV variable containing the path of the new bus .csv file
-- Declare the OUTPUT_{BUSNAME}\_CROSSBAR, OUTPUT_{BUSNAME}\_INTERCONNECT and OUTPUT_{BUSNAME}\_CLK_ASSIGNMENTS (NonLeafBus only) variables containing the paths of the new bus configuration files to generate
+- Declare the OUTPUT_{BUSNAME}\_CROSSBAR, OUTPUT_{BUSNAME}\_INTERCONNECT and OUTPUT_{BUSNAME}\_CLK_ASSIGNMENTS (for buses with child buses) variables containing the paths of the new bus configuration files to generate
 - Add the corresponding build target in the form "config_{BUSNAME}" with its specific CONFIG_{BUSNAME}_ARGS
 used to propagate the new INPUT and OUPUT files to the configuration flow
 - Also adapt ["simply_config.py"](../simply_config/simply_config.py) to accept the new args from the Makefile
@@ -74,20 +74,15 @@ Create a new Python file in:
 
 ### Class Inheritance
 
-The bus class must inherit from one of the following base classes:
-
-- LeafBus
-- NonLeafBus
-
-Choose the base class according to the type of bus being implemented.
+The bus class must inherit from `Bus`. A bus is a leaf when its `sub_buses` list is empty; it does not need a separate leaf class.
 
 
 
 ### Legal Attribute Extensions
 
-#### NonLeafBus
+#### Buses with child buses
 
-If the bus is a NonLeafBus, the class must extend:
+If the bus can contain other buses, extend:
 
 - LEGAL_PERIPHERALS
 - LEGAL_BUSES
@@ -95,9 +90,9 @@ If the bus is a NonLeafBus, the class must extend:
 
 These must extend the corresponding attributes of the parent class.
 
-#### LeafBus
+#### Peripheral-only buses
 
-If the bus is a LeafBus, the class must extend:
+If the bus only contains peripherals, extend:
 
 - LEGAL_PERIPHERALS
 - LEGAL_PROTOCOLS
@@ -109,7 +104,7 @@ If the bus is a LeafBus, the class must extend:
 Example from the already implemented HBUS class:
 
 LEGAL_PERIPHERALS = Bus.LEGAL_PERIPHERALS + ("DDR4CH",)
-LEGAL_BUSES = NonLeafBus.LEGAL_BUSES + ("MBUS",)
+LEGAL_BUSES = Bus.LEGAL_BUSES + ("MBUS",)
 LEGAL_PROTOCOLS = Bus.LEGAL_PROTOCOLS + ("AXI4",)
 
 
@@ -124,8 +119,7 @@ Update the create_bus method in ['buses_factory'](../simply_config/factories/bus
 
 Add a new case that:
 - Matches the bus `BASE_NAME`
-- Uses the correct parser to parse the .csv file of the bus
-    (leafbus_parser or nonleafbus_parser depending on the type of bus)
+- Uses the parser that validates the fields in the bus CSV file
 - Instantiates and returns the new bus class
 
 For example:

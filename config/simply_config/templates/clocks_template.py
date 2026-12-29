@@ -6,7 +6,7 @@
 import textwrap
 from general.node import Node
 from .template import Template
-from buses.nonleafbus import NonLeafBus
+from buses.bus import Bus
 import os
 
 
@@ -45,7 +45,7 @@ class Clocks_Template(Template):
 
 		return "\n".join(lines)
 
-	def __init__(self, bus: NonLeafBus):
+	def __init__(self, bus: Bus):
 		children_nodes = bus.get_nodes()
 
 		self.clock_domains_block = self._init_clock_domains_block(children_nodes)

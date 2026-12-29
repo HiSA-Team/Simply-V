@@ -11,9 +11,9 @@
 
 # a RANGE_NAME (contained in Addr_Range objects) identifies a range of addresses rather than a single node.
 # (This enables correct handling of several edge cases, for example:
-# A NonLeafBus connected in loopback that, for some reason, can only address a certain
+# A bus connected in loopback that, for some reason, can only address a certain
 # address range of a peripheral connected to its parent node.
-# It is incorrect to say that the NonLeafBus addresses the peripheral “FULL_NAME”;
+# It is incorrect to say that the bus addresses the peripheral “FULL_NAME”;
 # instead, it may address specific “RANGE_NAME(s)” of that peripheral.
 
 # At the moment the configuration flow assumes that the user needs to specify all the address ranges

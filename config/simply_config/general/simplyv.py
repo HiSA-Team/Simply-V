@@ -15,7 +15,6 @@
 # launched the whole configuration
 
 import re
-from buses.nonleafbus import NonLeafBus
 from .error import Conflict_Error, Unsupported_Value_Error
 from templates.dump_template import Dump_Template
 from templates.halheader_template import HALheader_Template
@@ -163,7 +162,7 @@ class SimplyV(metaclass=Singleton):
 	# Generate all the configuration files of each bus:
 	# SVINC files to use for crossbar ports declarations
 	# config.tcl files to automatically configure the Xilinx Interconnect IP
-	# CLOCK SVINC files (NonLeafBuses only) to configure the clock domains of the SOC
+	# Clock SVINC files are required only for buses that have child buses.
 	def config_bus(self, target_bus: str, outputs: list[str]) -> bool:
 		for bus in self.buses:
 			if bus.FULL_NAME == target_bus.upper():
@@ -171,8 +170,7 @@ class SimplyV(metaclass=Singleton):
 				crossbar_template.write_to_file(outputs[0])
 				bus_interconnect_template = Bus_Interconnect_Template(bus)
 				bus_interconnect_template.write_to_file(outputs[1])
-				# only NonLeafBus need to configure the clock svinc file
-				if isinstance(bus, NonLeafBus):
+				if bus.sub_buses:
 					clock_template = Clocks_Template(bus)
 					clock_template.write_to_file(outputs[2])
 				return True

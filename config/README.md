@@ -67,7 +67,7 @@ The `VIO_RESETN_DEFAULT` parameter controls the programming-time value of core r
 | Name  | Description | Values
 |-|-|-|
 | PROTOCOL              | AXI PROTOCOL                                              | (AXI4, AXI4LITE, AXI3)
-| LOOPBACK     | [`Full description here`](./doc/loopback.md) (NonLeafBus only)                           | [0,1]
+| LOOPBACK     | [`Full description here`](./doc/loopback.md) (buses with a father bus)                    | [0,1]
 | ID_WIDTH              | AXI ID Width                                              | (4..32)
 | MASTER_NAMES          | Names of masters connected to the bus                     | (0..16) Strings
 | RANGE_NAMES           | Names of slave memory ranges                                               | (0..16) Strings

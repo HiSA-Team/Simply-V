@@ -9,15 +9,14 @@
 from general.addr_range import Addr_Ranges
 from .bus import Bus
 from general.env import Env
-from .nonleafbus import NonLeafBus
 from general.singleton import SingletonABCMeta
 from general.error import Conflict_Error
 
 #Only one MBUS should be created
-class MBus(NonLeafBus, metaclass=SingletonABCMeta):
+class MBus(Bus, metaclass=SingletonABCMeta):
 
 	LEGAL_PERIPHERALS = Bus.LEGAL_PERIPHERALS + ("BRAM", "DMMEM", "PLIC", "CLINT", "CDMA")
-	LEGAL_BUSES = NonLeafBus.LEGAL_BUSES +  ("PBUS",)
+	LEGAL_BUSES = Bus.LEGAL_BUSES +  ("PBUS",)
 	LEGAL_PROTOCOLS = Bus.LEGAL_PROTOCOLS + ("AXI4",)
 
 	DDR4_LEGAL_CHANNELS = (1,)
@@ -25,7 +24,7 @@ class MBus(NonLeafBus, metaclass=SingletonABCMeta):
 	def __init__(self, base_name:str, data_dict: dict, assigned_addr_ranges: Addr_Ranges, clock_domain: str,
 				clock_frequency: int, axi_addr_width: int, axi_data_width: int):
 
-		# init NonLeafBus object
+		# Initialize the Bus node.
 		super().__init__(base_name, data_dict, assigned_addr_ranges, axi_addr_width,
 				axi_data_width, clock_domain, clock_frequency, None)
 		# Env is the class that manages all the "settings.sh" related values (project's paths and profile configuration)

@@ -1,8 +1,8 @@
-# NonLeafBus LOOPBACK Feature
+# Bus LOOPBACK Feature
 
 ## Overview
 
-The `NonLeafBus` class supports the **LOOPBACK** feature, allowing a bus to act as both a master and a slave by routing transactions back to its father bus.
+The **LOOPBACK** feature allows a bus to act as both a master and a slave by routing transactions back to its father bus.
 
 Enabling LOOPBACK requires coordination between the **activating bus (child)** and its **father bus**.
 
@@ -12,9 +12,9 @@ The child bus will access its father address space creating new `BEFORE` and `AF
 
 ## Constraints
 
-A `NonLeafBus` can activate LOOPBACK only if all the following conditions are met:
+A bus can activate LOOPBACK only if all the following conditions are met:
 
-- The activating `NonLeafBus` **must have a father bus**
+- The activating bus **must have a father bus**
   - Only the `MBUS` has no father bus and therefore cannot activate LOOPBACK.
 - `RANGE_BASE_ADDR` must be:
   - Equal to **0**, or
@@ -27,22 +27,14 @@ Furthermore the `AFTER` address range will be limited to the same `ADDR_WIDTH` o
 
 ## LOOPBACK Activation
 
-When the LOOPBACK feature is enabled, **two functions are invoked**:
+When LOOPBACK is enabled, the father bus:
 
-- `_father_enable_loopback`
-- `_child_enable_loopback`
-
-
-The `_father_enable_loopback` function performs the following actions on the father bus:
-
-- Adds the child bus `FULL_NAME` to the `MASTER_NAMES` list
-- Increments by 1 the `NUM_SI` value specified by the user in the father bus .csv file
+- adds the child bus `FULL_NAME` to the `MASTER_NAMES` list
+- increments `NUM_SI` by 1
 
 This allows the father bus to support the new master connection coming from the child.
 
-The `_child_enable_loopback` function performs the following actions:
-
-To support LOOPBACK, the child bus will add a slave interface (incrementing by 1 the `NUM_MI` value specified by the user in the child bus .csv file).
+The child bus adds a slave interface (incrementing `NUM_MI` by 1).
 
 Then three different behaviours are possible depending on the position of the `child` bus inside its `father` address space:
   - The bus is in the first address range of the father bus (`base address of child equals to base address of father`)
