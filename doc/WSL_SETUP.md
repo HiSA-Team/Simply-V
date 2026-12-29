@@ -8,13 +8,16 @@ toolchain and OpenOCD installed as described in [`sw/doc`](../sw/doc).
 
 ## 1. Vivado bridge (WSL → Windows)
 
-Vivado only runs on Windows. `make` (running in WSL) invokes `vivado`
+Your Vivado only runs on Windows. `make` (running in WSL) invokes `vivado`
 directly, so a wrapper script named `vivado` must exist in your WSL
 `$PATH` that forwards the call to the real Windows executable via
-`cmd.exe`. A ready-to-adapt version is provided at
-[`scripts/wsl/vivado`](../scripts/wsl/vivado) in this repository — copy it
-to `~/bin/vivado`, `chmod +x` it, and edit the three variables at the top
-(`PROJROOT`, `VIVADO_WIN_PATH`, `WIN_DRIVE`) for your machine.
+`cmd.exe`. 
+A ready-to-adapt version is provided at
+[`scripts/wsl/vivado`](../scripts/wsl/vivado) in this repository.
+Set it up with the following steps:
+1. Copy [`scripts/wsl/vivado`](../scripts/wsl/vivado) to `~/bin/vivado`
+2. Run `chmod +x` on it
+3. Edit the three variables at the top (`PROJROOT`, `VIVADO_WIN_PATH`, `WIN_DRIVE`) for your machine.
 
 This wrapper solves three separate problems:
 
