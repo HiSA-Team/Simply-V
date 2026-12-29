@@ -9,3 +9,7 @@
 .Xil
 vivado*
 webtalk*
+# xsim outputs
+xsim.dir
+*.jou
+*.pb

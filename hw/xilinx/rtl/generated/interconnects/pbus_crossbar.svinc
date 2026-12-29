@@ -1,0 +1,8 @@
+// This file is auto-generated with bus_crossbar_template.py
+
+/////////////////
+// Address map //
+/////////////////
+// Read by the crossbar with XBAR_IMPL = CUSTOM only
+localparam logic [PBUS_NUM_MI-1:0][PBUS_ADDR_WIDTH-1:0] PBUS_XBAR_BASE = {PBUS_ADDR_WIDTH'('h20620), PBUS_ADDR_WIDTH'('h20600), PBUS_ADDR_WIDTH'('h20400), PBUS_ADDR_WIDTH'('h20200), PBUS_ADDR_WIDTH'('h20000)};
+localparam logic [PBUS_NUM_MI-1:0][7:0] PBUS_XBAR_BITS = {8'd5, 8'd5, 8'd9, 8'd9, 8'd4};

@@ -1,0 +1,8 @@
+// This file is auto-generated with bus_crossbar_template.py
+
+/////////////////
+// Address map //
+/////////////////
+// Read by the crossbar with XBAR_IMPL = CUSTOM only
+localparam logic [MBUS_NUM_MI-1:0][MBUS_ADDR_WIDTH-1:0] MBUS_XBAR_BASE = {MBUS_ADDR_WIDTH'('h4000000), MBUS_ADDR_WIDTH'('h40000), MBUS_ADDR_WIDTH'('h30000), MBUS_ADDR_WIDTH'('h20000), MBUS_ADDR_WIDTH'('h10000), MBUS_ADDR_WIDTH'('h0)};
+localparam logic [MBUS_NUM_MI-1:0][7:0] MBUS_XBAR_BITS = {8'd26, 8'd16, 8'd16, 8'd16, 8'd16, 8'd16};
