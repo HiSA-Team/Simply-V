@@ -8,6 +8,7 @@ Designed for rapid prototyping and open hardware research, Simply-V enables plug
 This project was verified on Ubuntu 22.04 and the following Vivado versions:
 | Tool            | Verified version |
 |-----------------|------------------|
+| Vivado          | 2025.2           |
 | Vivado          | 2024.2           |
 | Vivado          | 2023.1           |
 | Vivado          | 2022.2           |
