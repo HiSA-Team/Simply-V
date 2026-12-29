@@ -1,63 +1,108 @@
 # Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
-# Description: tests for the sim templates (run from config/simply_config: python -m pytest tests/)
+# Description: tests for sim_flist.py (run from hw/xilinx/sim/scripts: python -m pytest tests/)
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 
-from templates.sim_template import Sim_Flist_Template
-from templates.sim_template import prefix_unit
+from sim_flist import ip_sources
+from sim_flist import order_sources
+from sim_flist import prefix_unit
 
 
-def test_flist_orders_packages_before_modules(tmp_path):
+def test_order_lists_packages_before_modules(tmp_path):
 	# two fake rtl files: a package and a module, written under tmp_path
 	rtl = tmp_path / "rtl"
 	rtl.mkdir()
 	(rtl / "b_mod.sv").write_text("module b_mod; endmodule\n")
 	(rtl / "a_pkg.sv").write_text("package a_pkg; endpackage\n")
-	t = Sim_Flist_Template(incdirs=[str(rtl)], prelude_files=[], rtl_roots=[str(rtl)], extra_files=[])
-	body = t.get_params()["body"]
-	assert body.index("a_pkg.sv") < body.index("b_mod.sv")
-	assert f"+incdir+{rtl}" in body
+	assert [os.path.basename(path) for path in order_sources([str(rtl)])] == ["a_pkg.sv", "b_mod.sv"]
 
 
-def test_flist_orders_packages_by_reference(tmp_path):
+def test_order_lists_packages_by_reference(tmp_path):
 	# a package is listed after the packages it references, whatever the file names
 	rtl = tmp_path / "rtl"
 	rtl.mkdir()
 	(rtl / "a_pkg.sv").write_text("package a_pkg;\n\tlocalparam int A = c_pkg::C;\nendpackage\n")
 	(rtl / "b_pkg.sv").write_text("package b_pkg;\n\timport a_pkg::*;\nendpackage\n")
 	(rtl / "c_pkg.sv").write_text("package c_pkg;\n\tlocalparam int C = 1;\nendpackage\n")
-	t = Sim_Flist_Template(incdirs=[], prelude_files=[], rtl_roots=[str(rtl)], extra_files=[])
-	assert [os.path.basename(line) for line in t.get_params()["body"].splitlines()] == ["c_pkg.sv", "a_pkg.sv", "b_pkg.sv"]
+	assert [os.path.basename(path) for path in order_sources([str(rtl)])] == ["c_pkg.sv", "a_pkg.sv", "b_pkg.sv"]
 
 
-def test_flist_ignores_packages_named_in_comments(tmp_path):
+def test_order_ignores_packages_named_in_comments(tmp_path):
 	# a package named in a comment or in a string is not a reference
 	rtl = tmp_path / "rtl"
 	rtl.mkdir()
 	(rtl / "a_pkg.sv").write_text('package a_pkg;\n\t// replaces b_pkg::B\n\tlocalparam string S = "b_pkg::B";\nendpackage\n')
 	(rtl / "b_pkg.sv").write_text("package b_pkg;\n\tlocalparam int B = a_pkg::A;\nendpackage\n")
-	t = Sim_Flist_Template(incdirs=[], prelude_files=[], rtl_roots=[str(rtl)], extra_files=[])
-	assert [os.path.basename(line) for line in t.get_params()["body"].splitlines()] == ["a_pkg.sv", "b_pkg.sv"]
+	assert [os.path.basename(path) for path in order_sources([str(rtl)])] == ["a_pkg.sv", "b_pkg.sv"]
 
 
-def test_flist_rejects_package_cycle(tmp_path):
+def test_order_rejects_package_cycle(tmp_path):
 	# two packages that reference each other have no order
 	rtl = tmp_path / "rtl"
 	rtl.mkdir()
 	(rtl / "a_pkg.sv").write_text("package a_pkg;\n\tlocalparam int A = b_pkg::B;\nendpackage\n")
 	(rtl / "b_pkg.sv").write_text("package b_pkg;\n\tlocalparam int B = a_pkg::A;\nendpackage\n")
-	t = Sim_Flist_Template(incdirs=[], prelude_files=[], rtl_roots=[str(rtl)], extra_files=[])
 	with pytest.raises(ValueError, match="package cycle: .*a_pkg.sv -> .*b_pkg.sv -> .*a_pkg.sv"):
-		t.get_params()
+		order_sources([str(rtl)])
 
 
-def test_flist_empty_without_sources(tmp_path):
+def test_order_empty_without_sources(tmp_path):
 	# a root with no .sv or .v file adds nothing to the filelist
-	t = Sim_Flist_Template(incdirs=[], prelude_files=[], rtl_roots=[str(tmp_path)], extra_files=[])
-	assert t.get_params()["body"] == ""
+	assert order_sources([str(tmp_path)]) == []
+
+
+# Build of a fake Xilinx IP: a funcsim netlist, plaintext or encrypted
+def fake_ip(tmp_path, ip, encrypted):
+	gen_dir = tmp_path / "ips" / ip
+	gen_dir.mkdir(parents=True)
+	(gen_dir / f"{ip}_sim_netlist.v").write_text(
+		("`pragma protect begin_protected\n" if encrypted else "") + f"module {ip}; endmodule\n")
+	return gen_dir
+
+
+def test_ip_takes_plaintext_netlist(tmp_path):
+	gen_dir = fake_ip(tmp_path, "xlnx_a", False)
+	assert ip_sources("xlnx_a", gen_dir, tmp_path) == [str(gen_dir / "xlnx_a_sim_netlist.v")]
+
+
+# A simulator that reads the encrypted netlists takes them
+def test_ip_takes_encrypted_netlist(tmp_path):
+	gen_dir = fake_ip(tmp_path, "xlnx_a", True)
+	assert ip_sources("xlnx_a", gen_dir, tmp_path, encrypted=True) == [str(gen_dir / "xlnx_a_sim_netlist.v")]
+
+
+# An encrypted netlist with no Verilog wrapper has no other sources
+def test_ip_rejects_encrypted_netlist_without_wrapper(tmp_path):
+	gen_dir = fake_ip(tmp_path, "xlnx_a", True)
+	with pytest.raises(ValueError, match="xlnx_a: encrypted netlist"):
+		ip_sources("xlnx_a", gen_dir, tmp_path)
+
+
+# Encrypted netlist with a Verilog wrapper: the behavioural sources, only the simulation
+# library files and the FIFO model under the name they instantiate
+def test_ip_takes_behavioural_sources(tmp_path):
+	gen_dir = fake_ip(tmp_path, "xlnx_a", True)
+	for d in ("sim", "hdl", "simulation"):
+		(gen_dir / d).mkdir()
+	(gen_dir / "sim" / "xlnx_a.v").write_text("module xlnx_a; conv_v2_1_30 inst (); endmodule\n")
+	(gen_dir / "hdl" / "conv_v2_1_vl_rfs.v").write_text("module conv_v2_1_30; fifo_generator_v13_2_11 fifo (); endmodule\n")
+	(gen_dir / "hdl" / "conv_v2_1_vlsyn_rfs.v").write_text("module conv_v2_1_30; endmodule\n")
+	(gen_dir / "hdl" / "fifo_generator_v13_2_rfs.v").write_text("`pragma protect begin_protected\n")
+	(gen_dir / "simulation" / "fifo_generator_vlog_beh.v").write_text("module fifo_generator_vlog_beh\n  #(\n    parameter A = 0\n  ) ();\nendmodule\n")
+	assert ip_sources("xlnx_a", gen_dir, tmp_path) == [
+		str(tmp_path / "fifo_generator.v"),
+		str(gen_dir / "hdl" / "conv_v2_1_vl_rfs.v"),
+		str(gen_dir / "sim" / "xlnx_a.v")]
+	assert (tmp_path / "fifo_generator.v").read_text() == (
+		"module fifo_generator_v13_2_11\n  #(parameter C_SELECT_XPM = 0,\n    parameter A = 0\n  ) ();\nendmodule\n")
+
+
+def test_ip_rejects_unbuilt_ip(tmp_path):
+	with pytest.raises(ValueError, match="xlnx_a is not built"):
+		ip_sources("xlnx_a", tmp_path, tmp_path)
 
 
 # Packaged fileset of a fake custom IP: the IP shell, the wrapper, a module, a package and a
@@ -147,8 +192,7 @@ def test_prefix_isolates_units(tmp_path, order):
 			"`endif\n")
 
 	# Every source of both units is in the filelist, the packages first
-	t = Sim_Flist_Template(incdirs=out_dirs, prelude_files=[], rtl_roots=out_dirs, extra_files=[])
-	sources = [os.path.basename(line) for line in t.get_params()["body"].splitlines() if not line.startswith("+incdir+")]
+	sources = [os.path.basename(path) for path in order_sources(out_dirs)]
 	assert sorted(sources[:2]) == ["custom_a_cfg_pkg.sv", "custom_b_cfg_pkg.sv"]
 	assert sorted(sources[2:]) == sorted(f"{ip}{name}.sv" for ip in order for name in ("", "_custom_top_wrapper", "_leaf"))
 

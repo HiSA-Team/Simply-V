@@ -9,8 +9,8 @@
 
 #include "Vsimplyv_sim_wrapper.h"
 #include "verilated.h"
-#include "axi_master.hpp"
-#include "uart.hpp"
+#include "axi_master.h"
+#include "uart.h"
 
 #include <cstdio>
 #include <cstring>
@@ -19,9 +19,15 @@
 #include <string>
 #include <vector>
 
-// gpio_in toggle period (ticks): each toggle raises a GPIO_IN interrupt (interrupts test).
+// Time step of the testbench: the half period of the fastest clock (100 MHz)
+static constexpr long kStepNs = 5;
+// Time steps in one period of the main clock
+static constexpr long kMainSteps = 1000 / (SIM_MAIN_CLOCK_MHZ * kStepNs);
+// Time steps in one UART bit
+static constexpr long kUartSteps = SIM_UART_BIT_NS / kStepNs;
+// gpio_in toggle period (time steps): each toggle raises a GPIO_IN interrupt (interrupts test).
 // 4000 UART bits, longer than the handlers' printf, so the interrupts do not pile up
-static constexpr long kGpioTogglePeriod = 4000L * SIM_UART_CYCLES_PER_BIT;
+static constexpr long kGpioToggleSteps = 4000L * kUartSteps;
 static constexpr const char* kPrompt = "Please enter a string";
 
 static std::string read_file(const char* path) {
@@ -77,37 +83,39 @@ int main(int argc, char** argv) {
     }
 
     auto* top = new Vsimplyv_sim_wrapper;
-    UartRx uart_rx(SIM_UART_CYCLES_PER_BIT);
-    UartTx uart_tx(SIM_UART_CYCLES_PER_BIT);
+    UartRx uart_rx(kUartSteps);
+    UartTx uart_tx(kUartSteps);
+    long steps = 0;
     long cycles = 0;
     bool timeout = false;
 
-    // One period of every clock: one clock in simulation, all the clock pins toggle together
+    // One time step: the four clocks of the SoC, all rising at step 0
+    auto step = [&] {
+        top->uart_rx_i = uart_tx.step();
+        top->clk_100MHz_i = steps % 2 == 0;
+        top->clk_50MHz_i  = steps / 2 % 2 == 0;
+        top->clk_20MHz_i  = steps / 5 % 2 == 0;
+        top->clk_10MHz_i  = steps / 10 % 2 == 0;
+        top->sys_clock_i  = top->clk_100MHz_i;
+        top->eval();
+        uart_rx.sample(top->uart_tx_o);
+        if (++steps % kGpioToggleSteps == 0) {
+            top->gpio_in_i ^= 1;
+        }
+    };
+
+    // One period of the main clock, from its rising edge
     auto tick = [&] {
         if (++cycles > SIM_MAX_CYCLES) {
             throw cycles;
         }
-        if (cycles % kGpioTogglePeriod == 0) {
-            top->gpio_in_i ^= 1;
+        for (long i = 0; i < kMainSteps; ++i) {
+            step();
         }
-        top->uart_rx_i = uart_tx.step();
-        top->sys_clock_i  = 1;
-        top->clk_10MHz_i  = 1;
-        top->clk_20MHz_i  = 1;
-        top->clk_50MHz_i  = 1;
-        top->clk_100MHz_i = 1;
-        top->eval();
-        uart_rx.sample(top->uart_tx_o);
-        top->sys_clock_i  = 0;
-        top->clk_10MHz_i  = 0;
-        top->clk_20MHz_i  = 0;
-        top->clk_50MHz_i  = 0;
-        top->clk_100MHz_i = 0;
-        top->eval();
     };
 
     bool passed = false;
-    AxiMaster<Vsimplyv_sim_wrapper> axi(*top, tick);
+    AxiMaster axi(*top, tick);
     try {
         // PLL not locked, core in reset
         top->sys_reset_i = 1;

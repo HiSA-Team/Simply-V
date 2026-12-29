@@ -2,8 +2,9 @@
 // Description: Simulation wrapper of the embedded SoC, shared by every backend.
 //              simplyv is built with VERIFICATION: the testbench drives the clocks,
 //              the PLL lock, the core reset (in place of the VIO) and the AXI port
-//              of sys_master (in place of JTAG2AXI). glbl is instantiated here, as
-//              the single top of Verilator; the xsim flow defines VERILATOR too.
+//              of sys_master (in place of JTAG2AXI). glbl, which the Xilinx netlists
+//              refer to, is instantiated here for every simulator: the design has
+//              one top.
 
 `include "simplyv_axi.svh"
 
@@ -79,8 +80,6 @@ module simplyv_sim_wrapper (
         .jtag_axi_rready   ( jtag_axi_rready   )
     );
 
-`ifdef VERILATOR
     glbl glbl ();
-`endif
 
 endmodule : simplyv_sim_wrapper

@@ -1,6 +1,5 @@
-# Phony xci IP files and the config.tcl they were built from
+# Phony xci IP files
 *.xci
-ips/*.tcl
 
 # Xilinx local artifacts
 .Xil

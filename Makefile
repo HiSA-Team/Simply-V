@@ -30,7 +30,7 @@ clean:
 
 .PHONY: config hw sw xilinx units
 
-# Simulation (BACKEND, TEST, CORE and XBAR_IMPL are passed through): see hw/xilinx/sim/README.md
-sim:
-	${MAKE} -C ${XILINX_ROOT} sim
+# Simulation of the SoC as it is configured: see hw/xilinx/sim/README.md
+sim: units
+	${MAKE} -C ${XILINX_ROOT} -j ${MAX_VIVADO_INSTANCES} sim
 .PHONY: sim

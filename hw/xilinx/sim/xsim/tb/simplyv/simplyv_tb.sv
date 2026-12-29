@@ -16,15 +16,16 @@ import simplyv_pkg::*;
 
 module simplyv_tb;
 
-    localparam int unsigned AW = MBUS_ADDR_WIDTH;
-    localparam int unsigned IW = MBUS_ID_WIDTH;
-    localparam int unsigned CPB = `SIM_UART_CYCLES_PER_BIT;
-    // gpio_in toggle period: each toggle raises a GPIO_IN interrupt (interrupts test).
+    // gpio_in toggle period (ns): each toggle raises a GPIO_IN interrupt (interrupts test).
     // 4000 UART bits, longer than the handlers' printf, so the interrupts do not pile up
-    localparam int unsigned GPIO_TOGGLE_PERIOD = 4000 * CPB;
+    localparam longint unsigned GPIO_TOGGLE_NS = 4000 * `SIM_UART_BIT_NS;
     localparam string PROMPT = "Please enter a string";
 
-    // One clock in simulation: every clock pin is driven by clk
+    // The four clocks of the SoC, and clk: the main clock, for the AXI VIP and the cycle count
+    logic clk_10MHz  = 1'b0;
+    logic clk_20MHz  = 1'b0;
+    logic clk_50MHz  = 1'b0;
+    logic clk_100MHz = 1'b0;
     logic clk        = 1'b0;
     logic locked     = 1'b0;
     logic vio_resetn = 1'b0;
@@ -33,25 +34,37 @@ module simplyv_tb;
     logic [GPIO_IN_WIDTH-1:0]  gpio_in = '0;
     logic [GPIO_OUT_WIDTH-1:0] gpio_out;
     always begin
-        #25 clk = ~clk;
+        #50 clk_10MHz = ~clk_10MHz;
+    end
+    always begin
+        #25 clk_20MHz = ~clk_20MHz;
+    end
+    always begin
+        #10 clk_50MHz = ~clk_50MHz;
+    end
+    always begin
+        #5 clk_100MHz = ~clk_100MHz;
+    end
+    always begin
+        #(500 / `MAIN_CLOCK_FREQ_MHZ) clk = ~clk;
     end
 
     /////////
     // DUT //
     /////////
-    `DECLARE_AXI_BUS(jtag, 32, AW, IW)
+    `DECLARE_AXI_BUS(jtag, 32, MBUS_ADDR_WIDTH, MBUS_ID_WIDTH)
 
     simplyv_sim_wrapper dut (
-        .sys_clock_i  ( clk        ),
+        .sys_clock_i  ( clk_100MHz ),
         .sys_reset_i  ( ~locked    ),
         .uart_rx_i    ( uart_rx    ),
         .uart_tx_o    ( uart_tx    ),
         .gpio_in_i    ( gpio_in    ),
         .gpio_out_o   ( gpio_out   ),
-        .clk_10MHz_i  ( clk        ),
-        .clk_20MHz_i  ( clk        ),
-        .clk_50MHz_i  ( clk        ),
-        .clk_100MHz_i ( clk        ),
+        .clk_10MHz_i  ( clk_10MHz  ),
+        .clk_20MHz_i  ( clk_20MHz  ),
+        .clk_50MHz_i  ( clk_50MHz  ),
+        .clk_100MHz_i ( clk_100MHz ),
         .locked_i     ( locked     ),
         .vio_resetn_i ( vio_resetn ),
         .jtag_axi_awid     ( jtag_axi_awid     ),
@@ -95,27 +108,43 @@ module simplyv_tb;
         .jtag_axi_rready   ( jtag_axi_rready   )
     );
 
+    // A MicroBlaze-V core takes its reset from its debug module only, from the debugger on
+    // the FPGA: here it follows the core reset
+    `define MBV_RESET(block) \
+        initial begin \
+            force dut.simplyv_u.rv_socket_u.block.dbg_sys_rst = vio_resetn ? '0 : '1; \
+        end
+    if (`CORE_SELECTOR == CORE_MICROBLAZEV_RV32) begin : mbv_rv32_reset
+        `MBV_RESET(xlnx_microblazev_rv32)
+    end
+    if (`CORE_SELECTOR == CORE_DUAL_MICROBLAZEV_RV32) begin : dual_mbv_rv32_reset
+        `MBV_RESET(xlnx_dual_microblazev_rv32)
+    end
+    if (`CORE_SELECTOR == CORE_MICROBLAZEV_RV64) begin : mbv_rv64_reset
+        `MBV_RESET(xlnx_microblazev_rv64)
+    end
+
     /////////
     // VIP //
     /////////
     typedef axi_mst_agent #(
-        .C_AXI_PROTOCOL    ( 0  ),
-        .C_AXI_ADDR_WIDTH  ( AW ),
-        .C_AXI_WDATA_WIDTH ( 32 ),
-        .C_AXI_RDATA_WIDTH ( 32 ),
-        .C_AXI_WID_WIDTH   ( IW ),
-        .C_AXI_RID_WIDTH   ( IW )
+        .C_AXI_PROTOCOL    ( 0               ),
+        .C_AXI_ADDR_WIDTH  ( MBUS_ADDR_WIDTH ),
+        .C_AXI_WDATA_WIDTH ( 32              ),
+        .C_AXI_RDATA_WIDTH ( 32              ),
+        .C_AXI_WID_WIDTH   ( MBUS_ID_WIDTH   ),
+        .C_AXI_RID_WIDTH   ( MBUS_ID_WIDTH   )
     ) mst_t;
     mst_t mst;
 
-    axi_vip_v1_1_19_top #(
-        .C_AXI_PROTOCOL       ( 0  ),
-        .C_AXI_INTERFACE_MODE ( 0  ),
-        .C_AXI_ADDR_WIDTH     ( AW ),
-        .C_AXI_WDATA_WIDTH    ( 32 ),
-        .C_AXI_RDATA_WIDTH    ( 32 ),
-        .C_AXI_WID_WIDTH      ( IW ),
-        .C_AXI_RID_WIDTH      ( IW )
+    `AXI_VIP_TOP #(
+        .C_AXI_PROTOCOL       ( 0               ),
+        .C_AXI_INTERFACE_MODE ( 0               ),
+        .C_AXI_ADDR_WIDTH     ( MBUS_ADDR_WIDTH ),
+        .C_AXI_WDATA_WIDTH    ( 32              ),
+        .C_AXI_RDATA_WIDTH    ( 32              ),
+        .C_AXI_WID_WIDTH      ( MBUS_ID_WIDTH   ),
+        .C_AXI_RID_WIDTH      ( MBUS_ID_WIDTH   )
     ) vip (
         .aclk           ( clk               ),
         .aclken         ( 1'b1              ),
@@ -177,21 +206,15 @@ module simplyv_tb;
     initial forever begin
         byte c;
         @(negedge uart_tx);
-        repeat (CPB / 2) begin
-            @(posedge clk);
-        end
+        #(`SIM_UART_BIT_NS / 2);
         if (uart_tx) begin
             continue;
         end
         for (int i = 0; i < 8; i++) begin
-            repeat (CPB) begin
-                @(posedge clk);
-            end
+            #(`SIM_UART_BIT_NS);
             c[i] = uart_tx;
         end
-        repeat (CPB) begin
-            @(posedge clk);
-        end
+        #(`SIM_UART_BIT_NS);
         captured = {captured, string'(c)};
         passed |= ends_with(captured, golden);
         if (stimulus.len() && ends_with(captured, PROMPT)) begin
@@ -205,17 +228,13 @@ module simplyv_tb;
         foreach (s[k]) begin
             for (int i = 0; i < 10; i++) begin
                 uart_rx <= i == 0 ? 1'b0 : i == 9 ? 1'b1 : s[k][i-1];
-                repeat (CPB) begin
-                    @(posedge clk);
-                end
+                #(`SIM_UART_BIT_NS);
             end
         end
     endtask
 
     initial forever begin
-        repeat (GPIO_TOGGLE_PERIOD) begin
-            @(posedge clk);
-        end
+        #(GPIO_TOGGLE_NS);
         gpio_in[0] <= ~gpio_in[0];
     end
 
