@@ -23,6 +23,7 @@ class Bus_Parser(Parser, metaclass=Singleton):
 	type_parsers: dict[str, Callable[[str], Any]]= Parser.type_parsers | {
 							"ID_WIDTH": int,
 							"ADDR_RANGES": int,
+							"LOOPBACK": lambda s: bool(int(s)),
 							"MASTER_NAMES": lambda s: s.split(),
 							"RANGE_NAMES": lambda s: s.split(),
 							"RANGE_BASE_ADDR": lambda s: [int(x, 16) for x in s.split()],
@@ -47,6 +48,17 @@ class Bus_Parser(Parser, metaclass=Singleton):
 			(len(d["RANGE_NAMES"]) * d["ADDR_RANGES"]) != len(d["RANGE_ADDR_WIDTH"]),
 			Conflict_Error("RANGE_NAMES", "ADDR_RANGES", \
 					"RANGE_NAMES len * ADDR_RANGES does not match RANGE_ADDR_WIDTH len")
+		),
+		lambda d: (
+			d.get("LOOPBACK", False) and d["ADDR_RANGES"] != 1,
+			Conflict_Error("LOOPBACK", "ADDR_RANGES", "ADDR_RANGES must be 1 when activating LOOPBACK")
+		),
+		lambda d: (
+			d.get("LOOPBACK", False) and d["PROTOCOL"] == "AXI4" and any(w <= 12 for w in d["RANGE_ADDR_WIDTH"]),
+			Conflict_Error("LOOPBACK", "PROTOCOL",
+				"When enabling LOOPBACK all the RANGE_ADDR_WIDTH should be at least 13 when using AXI4 "
+				"the Bus uses internally this extra bit to rearrange RANGES in order to accomodate "
+				"the loopback configuration")
 		),
 	]
 

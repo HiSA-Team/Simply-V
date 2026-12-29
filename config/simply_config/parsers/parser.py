@@ -46,8 +46,9 @@ class Parser(metaclass=SingletonABCMeta):
 
 	# Internal functions
 
-	def _validate_mandatory(self, data: dict) -> None:
-		missing: list[str] = [k for k in self.mandatory_properties if k not in data]
+	def _validate_mandatory(self, data: dict, required_properties: tuple[str, ...] = ()) -> None:
+		required = self.mandatory_properties + required_properties
+		missing: list[str] = [k for k in required if k not in data]
 		if missing:
 			raise Missing_Parameter_Error(missing)
 
@@ -69,19 +70,19 @@ class Parser(metaclass=SingletonABCMeta):
 			if cond:
 				raise exception
 
-	def _validate_values(self, data: dict) -> None:
-		self._validate_mandatory(data)
+	def _validate_values(self, data: dict, required_properties: tuple[str, ...] = ()) -> None:
+		self._validate_mandatory(data, required_properties)
 		self._cast_and_validate(data)
 		self._check_intra(data)
 
 	# public function to be used publicly
 
-	def parse_csv(self, file_name: str) -> dict | NoReturn:
+	def parse_csv(self, file_name: str, required_properties: tuple[str, ...] = ()) -> dict | NoReturn:
 		try:
 			with open(file_name, mode="r", newline="", encoding="utf-8") as csv_file:
 				reader = csv.DictReader(csv_file, delimiter=",")
 				data = {row["Property"]: row["Value"] for row in reader}
-			self._validate_values(data)
+			self._validate_values(data, required_properties)
 			return data
 
 		except FileNotFoundError:

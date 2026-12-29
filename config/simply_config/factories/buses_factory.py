@@ -7,8 +7,7 @@ from parsers.mbus_parser import MBUS_Parser
 from general.addr_range import Addr_Ranges
 from general.logger import Logger
 from .factory import Factory
-from parsers.nonleafbus_parser import NonLeafBus_Parser
-from parsers.leafbus_parser import LeafBus_Parser
+from parsers.bus_parser import Bus_Parser
 from buses.bus import Bus
 
 class Buses_Factory(Factory):
@@ -16,8 +15,7 @@ class Buses_Factory(Factory):
 	# Buses Factory constructor
 	def __init__(self):
 		self.mbus_parser = MBUS_Parser.get_instance()
-		self.nonleafbus_parser = NonLeafBus_Parser.get_instance()
-		self.leafbus_parser = LeafBus_Parser.get_instance()
+		self.bus_parser = Bus_Parser.get_instance()
 		self.logger = Logger.get_instance()
 		super().__init__()
 
@@ -51,10 +49,10 @@ class Buses_Factory(Factory):
 				data_dict = self.mbus_parser.parse_csv(file_name)
 				bus = MBus(base_name, data_dict, addr_ranges, clock_domain, clock_frequency, **kwargs)
 			case "PBUS":
-				data_dict = self.leafbus_parser.parse_csv(file_name)
+				data_dict = self.bus_parser.parse_csv(file_name)
 				bus = PBus(base_name, data_dict, addr_ranges, clock_domain, clock_frequency)
 			case "HBUS":
-				data_dict = self.nonleafbus_parser.parse_csv(file_name)
+				data_dict = self.bus_parser.parse_csv(file_name, required_properties=("LOOPBACK",))
 				bus =  HBus(base_name, data_dict, addr_ranges, clock_domain, clock_frequency, **kwargs)
 			case _:
 				raise Unsupported_Value_Error("BASE_NAME", base_name, ["MBUS", "HBUS", "PBUS"])

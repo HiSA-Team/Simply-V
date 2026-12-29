@@ -119,17 +119,20 @@ Update the create_bus method in ['buses_factory'](../simply_config/factories/bus
 
 Add a new case that:
 - Matches the bus `BASE_NAME`
-- Uses the parser that validates the fields in the bus CSV file
+- Uses `Bus_Parser` for bus configuration fields, requiring `LOOPBACK` for buses that support it
+- Uses `MBUS_Parser` for MBUS, which additionally validates `RANGE_CLOCK_DOMAINS`
 - Instantiates and returns the new bus class
 
 For example:
 ```python
     case "SBUS":
-        data_dict = self.nonleafbus_parser.parse_csv(file_name)
+        data_dict = self.bus_parser.parse_csv(file_name, required_properties=("LOOPBACK",))
         bus =  SBus(base_name, data_dict, addr_ranges, clock_domain, clock_frequency, **kwargs)
 ```
 
 This ensures the bus can be created correctly when requested.
+
+The `LOOPBACK` field is parsed and validated when present. Pass it as a required property for bus types whose CSV schema requires it; peripheral-only buses can omit it.
 
 ---
 
