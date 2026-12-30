@@ -29,3 +29,8 @@ clean:
 	${MAKE} -C ${SW_ROOT} clean
 
 .PHONY: config hw sw xilinx units
+
+# Simulation of the SoC as it is configured: see hw/xilinx/sim/README.md
+sim: units
+	${MAKE} -C ${XILINX_ROOT} -j ${MAX_VIVADO_INSTANCES} sim
+.PHONY: sim

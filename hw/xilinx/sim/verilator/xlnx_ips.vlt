@@ -1,0 +1,10 @@
+// Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
+// Description: Verilator configuration for the behavioural sources of the Xilinx IPs with an
+//              encrypted netlist (sim_flist.py). The delays of the behavioural FIFO model
+//              are ignored, and the converters set parameters that only the encrypted
+//              fifo_generator has.
+
+`verilator_config
+timing_off -file "*/fifo_generator.v"
+lint_off -rule PINNOTFOUND -file "*/axi_dwidth_converter_*_vl_rfs.v"
+lint_off -rule PINNOTFOUND -file "*/axi_clock_converter_*_vl_rfs.v"

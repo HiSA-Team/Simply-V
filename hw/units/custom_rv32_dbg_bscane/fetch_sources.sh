@@ -54,5 +54,9 @@ for rtl_file in ${RTL_DIR}/* ; do
     sed -i "s|\`include \"axi\/|\`include \"|g" $rtl_file
 done
 
+# Patch axi_to_detailed_mem as pulp axi v0.39.10 does: its assertions are also off with XSIM,
+# xsim does not support their default disable iff
+sed -i '/`ifndef VERILATOR/,/`endif/ { s/`ifndef VERILATOR/&\n  `ifndef XSIM/; s/`endif/&\n  `endif/ }' ${RTL_DIR}/axi_to_detailed_mem.sv
+
 # Info
 printf "${GREEN}[FETCH_SOURCES $IP_NAME] Completed${NC}\n"

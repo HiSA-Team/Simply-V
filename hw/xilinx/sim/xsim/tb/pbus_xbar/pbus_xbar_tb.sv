@@ -129,7 +129,7 @@ module pbus_xbar_tb;
     slv_t slv [PBUS_NUM_MI];
 
     for (genvar i = 0; i < PBUS_NUM_SI; i++) begin : g_mst
-        axi_vip_v1_1_19_top #(
+        `AXI_VIP_TOP #(
             .C_AXI_PROTOCOL        ( 2               ),
             .C_AXI_INTERFACE_MODE  ( 0               ),
             .C_AXI_ADDR_WIDTH      ( PBUS_ADDR_WIDTH ),
@@ -153,7 +153,7 @@ module pbus_xbar_tb;
     end
 
     for (genvar j = 0; j < PBUS_NUM_MI; j++) begin : g_slv
-        axi_vip_v1_1_19_top #(
+        `AXI_VIP_TOP #(
             .C_AXI_PROTOCOL        ( 2               ),
             .C_AXI_INTERFACE_MODE  ( 2               ),
             .C_AXI_ADDR_WIDTH      ( PBUS_ADDR_WIDTH ),

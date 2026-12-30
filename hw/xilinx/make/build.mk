@@ -32,8 +32,9 @@ ips/xlnx_%.xci: ${XILINX_IPS_ROOT}/*/xlnx_%/config.tcl
 #	Call common recepie
 	$(build_ip)
 
-# For custom IPs, also depend on RTL wrapper and on the headers packaged by custom_config.tcl
+# For custom IPs, also depend on RTL wrapper, on the headers packaged by custom_config.tcl
+# and on the unit sources (the directory for added and deleted files)
 ips/custom_%.xci: IP_DIR=$(firstword $(shell find ${XILINX_IPS_ROOT} -name 'custom_$*'))
-ips/custom_%.xci: ${XILINX_IPS_ROOT}/*/custom_%/config.tcl ${HW_UNITS_ROOT}/custom_%/custom_top_wrapper.sv ${XILINX_ROOT}/rtl/headers/simplyv_axi.svh ${XILINX_ROOT}/rtl/headers/simplyv_mem.svh
+ips/custom_%.xci: ${XILINX_IPS_ROOT}/*/custom_%/config.tcl ${HW_UNITS_ROOT}/custom_%/custom_top_wrapper.sv ${XILINX_ROOT}/rtl/headers/simplyv_axi.svh ${XILINX_ROOT}/rtl/headers/simplyv_mem.svh ${HW_UNITS_ROOT}/custom_%/rtl ${HW_UNITS_ROOT}/custom_%/rtl/*
 #	Call common recepie
 	$(build_ip)
