@@ -30,10 +30,14 @@ OUTPUT_HAL_CONF := ${SW_ROOT}/SoC/lib/simplyv/inc/simplyv_conf.h
 OUTPUT_SW_MK    := ${SW_ROOT}/SoC/common/config.mk
 OUTPUT_LD_ROOT  := ${SW_ROOT}/SoC/common/ld
 
+# Generated from "config_hw"
+OUTPUT_IP_SELECTION_FILE := ${HW_ROOT}/ip_selection_file.txt
+
 # Generated from "config_xilinx"
 OUTPUT_XILINX_MK := ${XILINX_ROOT}/make/config.mk
 
 # Generated from "config_xilinx"
+# TODO55: merge these
 OUTPUT_DDR4_ROOT := ${XILINX_IPS_ROOT}/hpc
 OUTPUT_BRAM_ROOT := ${XILINX_IPS_ROOT}/common
 OUTPUT_UART_ROOT := ${XILINX_IPS_ROOT}/embedded
@@ -78,6 +82,10 @@ CONFIG_SW_ARGS = \
 	--ld_root ${OUTPUT_LD_ROOT}
 
 CONFIG_HW_ARGS = \
+	--config_hw \
+	--ip_selection_file ${OUTPUT_IP_SELECTION_FILE}
+
+CONFIG_XLNX_ARGS = \
 	--config_xilinx \
 	--xilinx_mk ${OUTPUT_XILINX_MK} \
 	--ddr4_root ${OUTPUT_DDR4_ROOT} \
@@ -96,7 +104,7 @@ CONFIG_DUMP_ARGS = \
 SIMPLY_CONFIG := ${CONFIG_ROOT}/simply_config/simply_config.py
 all:
 	@${PYTHON} ${SIMPLY_CONFIG} ${INPUT_ARGS} ${CONFIG_MBUS_ARGS} ${CONFIG_PBUS_ARGS}\
-			   ${CONFIG_HBUS_ARGS} ${CONFIG_SW_ARGS} ${CONFIG_HW_ARGS} ${CONFIG_DUMP_ARGS}
+			   ${CONFIG_HBUS_ARGS} ${CONFIG_SW_ARGS} ${CONFIG_XLNX_ARGS} ${CONFIG_DUMP_ARGS}
 
 
 # This target can be used to validate configuration without generating
@@ -126,11 +134,19 @@ config_sw:
 
 
 ############################################################
+###					 	HW TARGET					 	 ###
+############################################################
+
+config_hw:
+	@${PYTHON} ${SIMPLY_CONFIG} ${INPUT_ARGS} ${CONFIG_HW_ARGS}
+
+
+############################################################
 ###					 XILINX TARGET					 	 ###
 ############################################################
 
 config_xilinx:
-	@${PYTHON} ${SIMPLY_CONFIG} ${INPUT_ARGS} ${CONFIG_HW_ARGS}
+	@${PYTHON} ${SIMPLY_CONFIG} ${INPUT_ARGS} ${CONFIG_XLNX_ARGS}
 
 
 ############################################################

@@ -17,6 +17,7 @@
 import re
 from .error import Conflict_Error, Unsupported_Value_Error
 from templates.dump_template import Dump_Template
+from templates.ip_selection_template import ip_selection_template
 from templates.halheader_template import HALheader_Template
 from templates.crossbar_template import Crossbar_Template
 from templates.clocks_template import Clocks_Template
@@ -111,6 +112,16 @@ class SimplyV(metaclass=Singleton):
 		if (self.BOOT_MEMORY_BLOCK not in m_names):
 			raise Unsupported_Value_Error("BOOT_MEMORY_BLOCK", self.BOOT_MEMORY_BLOCK, m_names)
 
+	# Create IP selection file
+	def create_ip_selection_file ( self, ip_selection_file_path: str ):
+		template = ip_selection_template (
+									simplyv_profile = self.env.get_simplyv_profile(),
+									xlen            = self.XLEN,
+									core_selector   = self.CORE_SELECTOR,
+									peripherals     = self.peripherals,
+								)
+		template.write_to_file(ip_selection_file_path)
+	
 	# Create linker script used from the "sw" flow
 	def create_linker_script(self, ld_root: str):
 		template = Ld_Template(self.memories, self.BOOT_MEMORY_BLOCK)
@@ -183,6 +194,45 @@ class SimplyV(metaclass=Singleton):
 	# Update the "hw" makefile with the corresponding "sys_targets" and "bus_targets" selected
 	# used from Vivado
 	def config_xilinx_makefile(self, xilinx_makefile: str) -> None:
+		makefile_path = Path(xilinx_makefile)
+		content = makefile_path.read_text()
+
+		# System targets to replace
+		sys_targets = ["CORE_SELECTOR", "VIO_RESETN_DEFAULT", "XLEN", "PHYSICAL_ADDR_WIDTH"]
+
+		# Replace system targets with "self" values
+		for t in sys_targets:
+			# Example pattern: "XLEN ?= 32"
+			pattern = rf"^{t}\s*\?=\s*.*$"
+			replacement = f"{t} ?= {getattr(self, t)}" # getattr retrieve the corresponding "self" value
+			content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
+
+		# Bus targets
+		bus_targets_suffixes = ["NUM_SI", "NUM_MI", "ID_WIDTH"]
+		# MBUS has additional targets
+		mbus_targets = [("MBUS_ADDR_WIDTH", "ADDR_WIDTH"), ("MBUS_DATA_WIDTH", "DATA_WIDTH")]
+
+		for bus in self.buses:
+			base = bus.FULL_NAME  # e.g. "MBUS", "PBUS", "HBUS"
+			for suffix in bus_targets_suffixes:
+				target = base + "_" + suffix
+				# Example pattern: "MBUS_NUM_SI ?= 5"
+				pattern = rf"^{target}\s*\?=\s*.*$"
+				replacement = f"{target} ?= {getattr(bus, suffix)}" # getattr retrieve the corresponding "bus" value
+				content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
+
+			if (base == "MBUS"):
+				for target, name in mbus_targets:
+					# Example pattern: "MBUS_ADDR_WIDTH ?= 32" where "32" is mbus.ADDR_WIDTH parameter
+					# Example pattern: "MBUS_ADDR_WIDTH ?= 32" where "32" is mbus.DATA_WIDTH parameter
+					pattern = rf"^{target}\s*\?=\s*.*$"
+					replacement = f"{target} ?= {getattr(bus, name)}"
+					content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
+
+		makefile_path.write_text(content)
+
+	# Update the IP selection file with the list of selected and dependent IPs
+	def config_ip_selection_file(self, ip_selection_file: str) -> None:
 		makefile_path = Path(xilinx_makefile)
 		content = makefile_path.read_text()
 

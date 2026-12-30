@@ -19,40 +19,21 @@ XILINX_HW_SERVER ?= hw_server
 ##############
 
 # List of IP basenames to build and import in the design
-# $(1): The directory path in which to search for subdirectories
-define find_ip_dirs
-$(shell find $(1) -maxdepth 1 -type d -regextype posix-extended -regex ".*/(xlnx_.*|custom_.*)" -exec basename {} \;)
-endef
-# Parsing from directory ips/ matching paths (common|hpc|embedded) and prefix (xlnx_*|custom_*)
-# List of the Xilinx IPs
-COMMON_IP_LIST   = $(call find_ip_dirs, ${XILINX_IPS_ROOT}/common  )
-HPC_IP_LIST      = $(call find_ip_dirs, ${XILINX_IPS_ROOT}/hpc     )
-EMBEDDED_IP_LIST = $(call find_ip_dirs, ${XILINX_IPS_ROOT}/embedded)
-
-# Concatenate/create the full IP lists
-# Profile-independent IP lists
-IP_LIST     = ${COMMON_IP_LIST}
-# Selecting profile: HPC or EMBEDDED
-ifeq (${SIMPLYV_PROFILE}, hpc)
-#   Append HPC IPs
-    IP_LIST += ${HPC_IP_LIST}
-else ifeq (${SIMPLYV_PROFILE}, embedded)
-#   Append embedded IPs
-    IP_LIST += ${EMBEDDED_IP_LIST}
-else
-$(error "Unsupported config ${SIMPLYV_PROFILE}")
-endif
-
-# Remove Microblaze-V and Microblaze Debug Module V when building with Vivado < 2024
-# TODO55: quick workaround for PR 146, extend this for all selectable IPs
-ifeq ($(shell [ ${XILINX_VIVADO_VERSION} -lt 2024 ] && echo true),true)
-    FILTER_IP    = xlnx_microblazev_rv32 xlnx_microblazev_rv64 xlnx_microblaze_debug_module_v xlnx_dual_microblaze_debug_module_v
-    TMP_IP_LIST  = ${IP_LIST}
-    IP_LIST      = $(filter-out ${FILTER_IP},${TMP_IP_LIST})
-endif
+IP_LIST_ALL       = $(notdir $(wildcard ${XILINX_IPS_ROOT}/*))
+# IP selection file
+IP_SELECTION_FILE ?= ${HW_ROOT}/ip_selection_file.txt
+# List of selected IPs
+IP_SELECTION_LIST ?= $(shell sed '/^#/d' ${IP_SELECTION_FILE})
+# Directories of only the selected custom IPs
+IP_LIST_SELECTED  := $(filter ${IP_SELECTION_LIST}, ${IP_LIST_ALL})
 
 # List of IPs' xci files to import in main Vivado project
 IP_LIST_XCI = $(foreach ip,${IP_LIST},$(shell find ${XILINX_IPS_ROOT} -type f -path "*/${ip}/build/${ip}_prj.srcs/sources_1/ip/${ip}/${ip}.xci"))
+
+tmp:
+	@echo IP_LIST_ALL       ${IP_LIST_ALL}
+	@echo IP_SELECTION_LIST ${IP_SELECTION_LIST}
+	@echo IP_LIST_SELECTED  ${IP_LIST_SELECTED}
 
 #########################
 # Vivado run strategies #

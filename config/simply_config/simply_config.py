@@ -117,6 +117,11 @@ def parse_args():
 	parser.add_argument("--ld_root", help="Output root for linker script fragments")
 
 	# =====================
+	# HW outputs
+	# =====================
+	parser.add_argument("--ip_selection_file", help="Path to IP selection file")
+
+	# =====================
 	# Xilinx outputs
 	# =====================
 	parser.add_argument("--xilinx_mk", help="Output Xilinx Makefile")
@@ -237,6 +242,20 @@ def main(logger):
 		]
 		logger.simplyv_info("Software configs succesfully generated!")
 		logger.simplyv_info("Software output files: " + str(outputs))
+
+	# Triggered by Makefile: config_hw or all
+	# =====================
+	# Xilinx
+	# =====================
+	if args.config_hw:
+		if not all([
+			args.ip_selection_file,
+		]):
+			raise ValueError(
+				"config_hw requires --ip_selection_file"
+			)
+		system.create_ip_selection_file(args.ip_selection_file)
+		logger.simplyv_info("IP selection file at" + args.ip_selection_file)
 
 	# Triggered by Makefile: config_xilinx or all
 	# =====================

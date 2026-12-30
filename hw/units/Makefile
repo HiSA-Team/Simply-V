@@ -5,12 +5,18 @@ endif
 
 SHELL := /bin/bash
 
-# All custom IPs directories, excluding custom_template
-IP_RTL_LIST = $(filter-out custom_template, $(shell basename --multiple ${HW_UNITS_ROOT}/custom_*) )
+# All custom IPs directories
+CUSTOM_IP_ALL := $(notdir $(wildcard ${HW_UNITS_ROOT}/custom_*))
+# IP selection file
+IP_SELECTION_FILE ?= ${HW_ROOT}/ip_selection_file.txt
+# List of selected IPs
+IP_SELECTION_LIST ?= $(shell sed '/^#/d' ${IP_SELECTION_FILE})
+# Directories of only the selected custom IPs
+CUSTOM_IP_SELECTED := $(filter ${IP_SELECTION_LIST}, ${CUSTOM_IP_ALL})
 
 all: units
 
-units: $(addsuffix /rtl, ${IP_RTL_LIST})
+units: $(addsuffix /rtl, ${CUSTOM_IP_SELECTED})
 
 # Fetch sources for all IPs without local rtl
 custom_%/rtl:
