@@ -105,6 +105,45 @@ module custom_top_wrapper # (
     `DEFINE_MEM_MASTER_PORTS(data, LOCAL_DATA_WIDTH, LOCAL_ADDR_WIDTH)
 );
 
+    //////////////////////////////
+    //    Signal Definitions    //
+    //////////////////////////////
+
+    //  Trap, interrupts and trace signals. They might
+    //  not be used outside of Pico.
+    logic           trap;
+	logic [31:0]    irq;
+	logic [31:0]    eoi;
+    logic           trace_valid;
+    logic [35:0]    trace_data;
+
+    //  This signal is used to distinguish between
+    //  instr and data transactions
+	logic           mem_instr;
+
+    //  Memory signals
+    logic           mem_instr_req;
+	logic           mem_instr_gnt;
+    logic           mem_instr_valid;
+    logic [31:0]    mem_instr_addr;
+	logic [31:0]    mem_instr_rdata;
+    logic           mem_instr_error;
+	logic           mem_data_req;
+	logic           mem_data_gnt;
+    logic           mem_data_valid;
+    logic [31:0]    mem_data_addr;
+	logic [31:0]    mem_data_rdata;
+	logic [31:0]    mem_data_wdata;
+	logic [ 3:0]    mem_data_be;
+    logic           mem_data_we;
+    logic           mem_data_error;
+
+    logic 		    mem_valid;
+	logic           mem_ready;
+    logic [31:0]    mem_addr;
+	logic [31:0]    mem_rdata;
+    logic [3:0]     mem_wstrb;
+
     //////////////////////////
     //      PicoRV32        //
     //////////////////////////
@@ -193,45 +232,6 @@ module custom_top_wrapper # (
         .trace_data   (trace_data)
     );
 
-
-    //////////////////////////////
-    //    Signal Definitions    //
-    //////////////////////////////
-
-    //  Trap, interrupts and trace signals. They might
-    //  not be used outside of Pico.
-    logic           trap;
-	logic [31:0]    irq;
-	logic [31:0]    eoi;
-    logic           trace_valid;
-    logic [35:0]    trace_data;
-
-    //  This signal is used to distinguish between
-    //  instr and data transactions
-	logic           mem_instr;
-
-    //  Memory signals
-    logic           mem_instr_req;
-	logic           mem_instr_gnt;
-    logic           mem_instr_valid;
-    logic [31:0]    mem_instr_addr;
-	logic [31:0]    mem_instr_rdata;
-    logic           mem_instr_error;
-	logic           mem_data_req;
-	logic           mem_data_gnt;
-    logic           mem_data_valid;
-    logic [31:0]    mem_data_addr;
-	logic [31:0]    mem_data_rdata;
-	logic [31:0]    mem_data_wdata;
-	logic [ 3:0]    mem_data_be;
-    logic           mem_data_we;
-    logic           mem_data_error;
-
-    logic 		    mem_valid;
-	logic           mem_ready;
-    logic [31:0]    mem_addr;
-	logic [31:0]    mem_rdata;
-    logic [3:0]     mem_wstrb;
 
     //////////////////////////
     //    Demultiplexing    //
