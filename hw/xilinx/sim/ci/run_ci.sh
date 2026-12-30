@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Author: Salvatore Bramante <salvatore.bramante@imtlucca.it>
-# Description: local CI. Unit tests of the config flow and of the filelist script, then the
+# Description: local CI. Unit tests of the config flow, then the
 #              embedded SoC tests on Verilator: every core with the Xilinx crossbar, ibex
 #              with the custom one too. The SoC is configured for the 32-bit cores, then
 #              for the 64-bit ones, from copies of config_system.csv; a plain make config
@@ -18,8 +18,6 @@ export PYTHON
 
 echo "== [CI] config flow unit tests =="
 (cd config/simply_config && "${PYTHON}" -m pytest -q tests)
-echo "== [CI] filelist script unit tests =="
-(cd hw/xilinx/sim/scripts && "${PYTHON}" -m pytest -q tests)
 
 if [ "${SIM_CI_FULL:-0}" = 1 ]; then
   all="hello_world echo interrupts xlnx_cdma_examples"

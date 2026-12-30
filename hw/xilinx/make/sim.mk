@@ -51,13 +51,11 @@ sim_check:
 	@[ -z "$(filter ${CORE_SELECTOR},${SIM_UNSUPPORTED_${BACKEND}})" ] || { echo "[sim] ${CORE_SELECTOR} does not run on BACKEND=${BACKEND}: see hw/xilinx/sim/README.md"; exit 1; }
 
 # Filelist of the backend, from the builds of the IPs: xsim reads the encrypted netlists,
-# Verilator does not. SIM_MACROS: the macros the simulators define, which keep their name in
-# the prefixed custom IPs
+# Verilator does not
 SIM_FLIST  := ${XILINX_SIM_BUILD_DIR}/simplyv.f
-SIM_MACROS  = $(foreach d,${SIM_DEFINES} VERILATOR SYNTHESIS,$(firstword $(subst =, ,$(d))))
 sim_flist: sim_check $(addprefix ips/,$(addsuffix .xci,${SIM_IP_LIST} ${SIM_UNITS}))
 	${PYTHON} ${XILINX_SIM_ROOT}/scripts/sim_flist.py --flist ${SIM_FLIST} --units "${SIM_UNITS}" \
-		--ips "${SIM_IP_LIST}" --macros "${SIM_MACROS}" $(if $(filter xsim,${BACKEND}),--encrypted)
+		--ips "${SIM_IP_LIST}" $(if $(filter xsim,${BACKEND}),--encrypted)
 
 # Program and golden of TEST: sw/SoC/examples/<TEST>, stimuli/golden/<TEST>.uart.golden and the
 # optional UART input stimuli/<TEST>.in. Shorter timer periods and one CDMA round in simulation.
@@ -140,12 +138,10 @@ sim_verilator: sim_flist sim_sw ${SIM_UNISIMS_DIR}
 ######################
 
 # Filelist with the incdirs as xvlog options, the unisims precompiled with Vivado. The units
-# hide the assertions xsim does not support behind SYNTHESIS, but for one: the pulp axi
-# sources of clint, rv_plic and the debug modules (axi_to_detailed_mem.sv) hide a
-# `default disable iff` behind VERILATOR only, which is therefore defined
+# hide the assertions xsim does not support behind SYNTHESIS or XSIM
 sim_xsim: sim_flist sim_sw
 	sed 's/^+incdir+/-i /' ${SIM_FLIST} > ${XILINX_SIM_BUILD_DIR}/simplyv_xsim.f
-	${XSIM_ENV} xvlog -sv ${XSIM_LIBS} $(addprefix -d ,${SIM_DEFINES} SYNTHESIS VERILATOR AXI_VIP_TOP=${XSIM_AXI_VIP}_top) \
+	${XSIM_ENV} xvlog -sv ${XSIM_LIBS} $(addprefix -d ,${SIM_DEFINES} SYNTHESIS XSIM AXI_VIP_TOP=${XSIM_AXI_VIP}_top) \
 		-d SIM_UART_BIT_NS=${SIM_UART_BIT_NS} -d SIM_MAX_CYCLES=${SIM_MAX_CYCLES} \
 		-f ${XILINX_SIM_BUILD_DIR}/simplyv_xsim.f ${XSIM_ROOT}/data/verilog/src/glbl.v \
 		${XILINX_SIM_ROOT}/xsim/tb/simplyv/simplyv_tb.sv
