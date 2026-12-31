@@ -9,7 +9,7 @@ bitstream: ips
 	${XILINX_VIVADO} -source ${XILINX_SYNTH_TCL_ROOT}/build_bitstream.tcl
 
 # Generate ips
-IP_NAMES ?= $(addprefix ips/, $(addsuffix .xci, ${IP_LIST}))
+IP_NAMES ?= $(addprefix ips/, $(addsuffix .xci, ${IP_LIST_SELECTED}))
 ips: ${IP_NAMES}
 
 # Common recipe for building IPs
@@ -28,12 +28,12 @@ endef
 
 # For Xilinx IPs
 ips/xlnx_%.xci: IP_DIR=$(firstword $(shell find ${XILINX_IPS_ROOT} -name 'xlnx_$*'))
-ips/xlnx_%.xci: ${XILINX_IPS_ROOT}/*/xlnx_%/config.tcl
+ips/xlnx_%.xci: ${XILINX_IPS_ROOT}/xlnx_%/config.tcl
 #	Call common recepie
 	$(build_ip)
 
 # For custom IPs, also depend on RTL wrapper
 ips/custom_%.xci: IP_DIR=$(firstword $(shell find ${XILINX_IPS_ROOT} -name 'custom_$*'))
-ips/custom_%.xci: ${XILINX_IPS_ROOT}/*/custom_%/config.tcl ${HW_UNITS_ROOT}/custom_%/custom_top_wrapper.sv
+ips/custom_%.xci: ${XILINX_IPS_ROOT}/custom_%/config.tcl ${HW_UNITS_ROOT}/custom_%/custom_top_wrapper.sv
 #	Call common recepie
 	$(build_ip)

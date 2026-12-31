@@ -10,7 +10,7 @@ from factories import peripherals_factory
 from general.addr_range import Addr_Ranges
 from general.node import Node
 from general.error import Unsupported_Value_Error, Conflict_Error, Out_Of_Range_Error
-from peripherals.peripheral import Peripheral
+from peripherals.Peripheral import Peripheral
 from factories.peripherals_factory import Peripherals_Factory
 from general.env import Env
 from general.logger import Logger

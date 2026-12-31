@@ -2,7 +2,7 @@
 # Description: utility class to write a .csv describing all the main informations about peripherals
 # in the configuration.
 
-from peripherals.peripheral import Peripheral
+from peripherals.Peripheral import Peripheral
 from .template import Template
 import textwrap
 

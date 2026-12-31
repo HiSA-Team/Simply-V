@@ -2,10 +2,10 @@
 # Description: This file defines the CLINT peripheral
 
 from general.addr_range import Addr_Ranges
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 
 
-class CLINT(Peripheral):
+class Clint(Peripheral):
 	# Given the MMIO registers layout:
 	# - msip     : 0x0000
 	# - mtimecmp : 0x4000 - 0x4008 (64-bit)

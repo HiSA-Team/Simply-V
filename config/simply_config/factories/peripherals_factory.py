@@ -5,19 +5,21 @@
 # the configuration
 
 from .factory import Factory
-from peripherals.peripheral import Peripheral
-from peripherals.tim import Timer
-from peripherals.uart import Uart
-from peripherals.hbm import HBM
-from peripherals.gpioin import GPIO_in
-from peripherals.gpioout import GPIO_out
-from peripherals.ddr4 import DDR4
-from peripherals.bram import Bram
-from peripherals.debug_module import Debug_Module
-from peripherals.hls import HLS
-from peripherals.plic import PLIC
-from peripherals.clint import CLINT
-from peripherals.cdma import CDMA
+# Peripherals
+from peripherals.Peripheral import Peripheral
+from peripherals.Bram import Bram
+from peripherals.Cdma import Cdma
+from peripherals.Clint import Clint
+from peripherals.Ddr4 import Ddr4
+from peripherals.DebugModule import DebugModule
+from peripherals.GpioIn import GpioIn
+from peripherals.GpioOut import GpioOut
+from peripherals.Hbm import Hbm # TODO167
+from peripherals.HlsConv2D import HlsConv2D
+from peripherals.Peripheral import Peripheral
+from peripherals.Plic import Plic
+from peripherals.Timer import Timer
+from peripherals.Uart import Uart
 from general.addr_range import Addr_Ranges
 from general.error import Unsupported_Value_Error, Conflict_Error
 
@@ -34,17 +36,17 @@ class Peripherals_Factory(Factory):
 		# Base name to Class object MAPPING
 		self.SUPPORTED_PERIPHERALS = {
 			"TIM":        Timer,
-			"DDR4CH":     DDR4,
-			"GPIOOUT":    GPIO_out,
-			"GPIOIN":     GPIO_in,
+			"DDR4CH":     Ddr4,
+			"GPIOOUT":    GpioOut,
+			"GPIOIN":     GpioIn,
 			"UART":       Uart,
 			"BRAM":       Bram,
-			"DMMEM":      Debug_Module,
-			"PLIC":       PLIC,
-			"HLSCONTROL": HLS,
-			"CLINT":      CLINT,
-			"CDMA":       CDMA,
-			"HBM":        HBM,
+			"DMMEM":      DebugModule,
+			"PLIC":       Plic,
+			"HLSCONTROL": HlsConv2D,
+			"CLINT":      Clint,
+			"CDMA":       Cdma,
+			"HBM":        Hbm,
 		}
 
 	# Extract DDR4 channel number (assuming the format is something like DDR4_CH_0)

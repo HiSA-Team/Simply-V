@@ -1,4 +1,20 @@
-# Generated with 
+# Auto-generated with ip_selection_template.py
+
+xlnx_mbus_crossbar
+xlnx_vio
+xlnx_clk_wiz
+xlnx_jtag_axi
+custom_cv32e40p
 custom_axi_from_mem
+xlnx_axi4_to_axilite_d32_converter
+xlnx_axi_d32_clock_converter
+xlnx_pbus_crossbar
+custom_rv32_dbg_bscane
 custom_clint
+custom_rv_plic
+xlnx_axilite_timer
+xlnx_bram_0
+xlnx_bram_1
+xlnx_axi_cdma
 xlnx_axi_gpio_in
+xlnx_axi_gpio_out

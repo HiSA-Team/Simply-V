@@ -2,7 +2,7 @@
 # Description: This file defines the timer peripheral
 
 from general.addr_range import Addr_Ranges
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 
 
 class Timer(Peripheral):

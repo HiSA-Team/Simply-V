@@ -1,15 +1,15 @@
 # Author: Salvatore Santoro <sal.santoro@studenti.unina.it>
-# Description: This file defines the gpio out peripheral
-
+# Description: This file defines the plic peripheral
 
 from general.addr_range import Addr_Ranges
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 
-class GPIO_out(Peripheral):
-	# Given the MMIO registers layout this peripheral needs 300 bytes in the address space
-	# refer to: https://docs.amd.com/v/u/en-US/pg144-axi-gpio
+
+class Plic(Peripheral):
+	# Given the MMIO registers layout this peripheral needs 64 MBytes in the address space
+	# refer to: https://docs.riscv.org/reference/hardware/plic/_attachments/riscv-plic.pdf
 	# for the registers space
-	min_addr_space = 300
+	min_addr_space = 67108864 # 64 MBs
 
 	def __init__(self, base_name: str, addr_ranges_list: Addr_Ranges, clock_domain: str, clock_frequency: int):
 

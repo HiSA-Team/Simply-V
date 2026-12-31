@@ -3,10 +3,10 @@
 
 
 from general.addr_range import Addr_Ranges
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 
 
-class GPIO_in(Peripheral):
+class GpioIn(Peripheral):
 	# Given the MMIO registers layout this peripheral needs 300 bytes in the address space
 	# refer to: https://docs.amd.com/v/u/en-US/pg144-axi-gpio
 	# for the registers space

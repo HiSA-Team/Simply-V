@@ -4,7 +4,7 @@
 
 
 from general.addr_range import Addr_Ranges
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 from pathlib import Path
 import os
 import re

@@ -9,7 +9,7 @@
 import textwrap
 import os
 from .template import Template
-from peripherals.peripheral import Peripheral
+from peripherals.Peripheral import Peripheral
 
 class Ld_Template(Template):
 	# using "dedent" to ignore leading spaces

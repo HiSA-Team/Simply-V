@@ -72,6 +72,11 @@ def parse_args():
 		help="Generate HBUS configuration outputs"
 	)
 	parser.add_argument(
+		"--config_hw",
+		action="store_true",
+		help="Generate hardware configuration outputs, namely the IP selection file"
+	)
+	parser.add_argument(
 		"--config_sw",
 		action="store_true",
 		help="Generate software configuration outputs"
@@ -245,7 +250,7 @@ def main(logger):
 
 	# Triggered by Makefile: config_hw or all
 	# =====================
-	# Xilinx
+	# Hardware
 	# =====================
 	if args.config_hw:
 		if not all([
@@ -255,7 +260,7 @@ def main(logger):
 				"config_hw requires --ip_selection_file"
 			)
 		system.create_ip_selection_file(args.ip_selection_file)
-		logger.simplyv_info("IP selection file at" + args.ip_selection_file)
+		logger.simplyv_info("IP selection file at " + args.ip_selection_file)
 
 	# Triggered by Makefile: config_xilinx or all
 	# =====================

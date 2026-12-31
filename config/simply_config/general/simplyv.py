@@ -18,17 +18,17 @@ import re
 from .error import Conflict_Error, Unsupported_Value_Error
 from templates.dump_template import Dump_Template
 from templates.ip_selection_template import ip_selection_template
-from templates.halheader_template import HALheader_Template
+from templates.halheader_template import HalHeader_Template
 from templates.crossbar_template import Crossbar_Template
 from templates.clocks_template import Clocks_Template
 from templates.ld_template import Ld_Template
-from peripherals.ddr4 import DDR4
-from peripherals.bram import Bram
+from peripherals.Ddr4 import Ddr4
+from peripherals.Bram import Bram
 from templates.bus_interconnect_template import Bus_Interconnect_Template
 from pathlib import Path
 from factories.buses_factory import Buses_Factory
-from peripherals.peripheral import Peripheral
-from peripherals.uart import Uart
+from peripherals.Peripheral import Peripheral
+from peripherals.Uart import Uart
 from .singleton import Singleton
 from buses.mbus import MBus
 from general.node import Node
@@ -118,6 +118,7 @@ class SimplyV(metaclass=Singleton):
 									simplyv_profile = self.env.get_simplyv_profile(),
 									xlen            = self.XLEN,
 									core_selector   = self.CORE_SELECTOR,
+									buses           = self.buses,
 									peripherals     = self.peripherals,
 								)
 		template.write_to_file(ip_selection_file_path)
@@ -146,7 +147,7 @@ class SimplyV(metaclass=Singleton):
 		nodes.extend(self.buses)
 		nodes.extend(self.peripherals)
 
-		template = HALheader_Template(self.peripherals, self.devices, nodes, hal_header_file_name)
+		template = HalHeader_Template(self.peripherals, self.devices, nodes, hal_header_file_name)
 		template.write_to_file(hal_header_file_name)
 
 
@@ -307,7 +308,7 @@ class SimplyV(metaclass=Singleton):
 	def config_peripherals_ips(self, paths: list[str]) -> None:
 		for p in self.peripherals:
 			# DDR4CHx
-			if isinstance(p, DDR4):
+			if isinstance(p, Ddr4):
 				p.config_ip(paths[0])
 			# BRAM
 			if isinstance(p, Bram):

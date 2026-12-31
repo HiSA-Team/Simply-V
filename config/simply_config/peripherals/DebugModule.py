@@ -3,10 +3,10 @@
 
 
 from general.addr_range import Addr_Ranges
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 
 
-class Debug_Module(Peripheral):
+class DebugModule(Peripheral):
 	# Given the MMIO registers layout this peripheral needs 16384 bytes in the address space
 	# refer to: https://github.com/pulp-platform/riscv-dbg/blob/v0.8.1/doc/debug-system.md#debug-memory
 	# for the registers space

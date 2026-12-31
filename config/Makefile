@@ -12,16 +12,16 @@ INPUT_SYSTEM_CSV ?= ${CONFIG_ROOT}/configs/common/config_system.csv
 ###########################
 
 # Generated from "config_mbus"
-OUTPUT_MBUS_CROSSBAR        := ${XILINX_ROOT}/ips/common/xlnx_mbus_crossbar/config.tcl
+OUTPUT_MBUS_CROSSBAR        := ${XILINX_ROOT}/ips/xlnx_mbus_crossbar/config.tcl
 OUTPUT_MBUS_INTERCONNECT    := ${XILINX_ROOT}/rtl/generated/interconnects/mbus_interconnect.svinc
 OUTPUT_MBUS_CLK_ASSIGNMENTS := ${XILINX_ROOT}/rtl/generated/clk_assignments/mbus_clk_assignments.svinc
 
 # Generated from "config_pbus"
-OUTPUT_PBUS_CROSSBAR        := ${XILINX_ROOT}/ips/common/xlnx_pbus_crossbar/config.tcl
+OUTPUT_PBUS_CROSSBAR        := ${XILINX_ROOT}/ips/xlnx_pbus_crossbar/config.tcl
 OUTPUT_PBUS_INTERCONNECT    := ${XILINX_ROOT}/rtl/generated/interconnects/pbus_interconnect.svinc
 
 # Generated from "config_hbus"
-OUTPUT_HBUS_CROSSBAR        := ${XILINX_ROOT}/ips/hpc/xlnx_hbus_crossbar/config.tcl
+OUTPUT_HBUS_CROSSBAR        := ${XILINX_ROOT}/ips/xlnx_hbus_crossbar/config.tcl
 OUTPUT_HBUS_INTERCONNECT    := ${XILINX_ROOT}/rtl/generated/interconnects/hbus_interconnect.svinc
 OUTPUT_HBUS_CLK_ASSIGNMENTS := ${XILINX_ROOT}/rtl/generated/clk_assignments/hbus_clk_assignments.svinc
 
@@ -103,8 +103,12 @@ CONFIG_DUMP_ARGS = \
 
 SIMPLY_CONFIG := ${CONFIG_ROOT}/simply_config/simply_config.py
 all:
-	@${PYTHON} ${SIMPLY_CONFIG} ${INPUT_ARGS} ${CONFIG_MBUS_ARGS} ${CONFIG_PBUS_ARGS}\
-			   ${CONFIG_HBUS_ARGS} ${CONFIG_SW_ARGS} ${CONFIG_XLNX_ARGS} ${CONFIG_DUMP_ARGS}
+	@${PYTHON} ${SIMPLY_CONFIG} ${INPUT_ARGS} 
+		${CONFIG_HW_ARGS} \
+		${CONFIG_XLNX_ARGS} \
+		${CONFIG_MBUS_ARGS} ${CONFIG_PBUS_ARGS} ${CONFIG_HBUS_ARGS} \
+		${CONFIG_SW_ARGS} \
+		${CONFIG_DUMP_ARGS}
 
 
 # This target can be used to validate configuration without generating
@@ -169,12 +173,13 @@ help:
 	@echo "  all            Generate all HW/SW configurations"
 	@echo "  config_check   Validate CSV configuration files only"
 	@echo ""
+	@echo "  config_hw      Generate hardware-related configuration files, namely IP selection file"
 	@echo "  config_mbus    Generate MBUS-related configuration files"
 	@echo "  config_pbus    Generate PBUS-related configuration files"
 	@echo "  config_hbus    Generate HBUS-related configuration files"
+	@echo "  config_xilinx  Generate Xilinx-specific configuration files (HW flow)"
 	@echo ""
 	@echo "  config_sw      Generate software configuration files"
-	@echo "  config_xilinx  Generate Xilinx-specific configuration files (HW flow)"
 	@echo "  config_dump    Generate reachability dump of the configured peripherals (CSV)"
 	@echo ""
 	@echo "Simply-Config application help:"

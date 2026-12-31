@@ -7,10 +7,10 @@
 import textwrap
 import os
 from .template import Template
-from peripherals.peripheral import Peripheral
+from peripherals.Peripheral import Peripheral
 from general.node import Node
 
-class HALheader_Template(Template):
+class HalHeader_Template(Template):
 	# using "dedent" to ignore leading spaces
 	_str_template: str = textwrap.dedent("""\
 	// This file is auto-generated with {this_file}

@@ -5,7 +5,7 @@
 
 from general.addr_range import Addr_Ranges
 from general.error import Unsupported_Value_Error
-from .peripheral import Peripheral
+from .Peripheral import Peripheral
 import re
 import os
 from pathlib import Path
@@ -14,7 +14,7 @@ from pathlib import Path
 # but just statically initialize its clock domain based on the channel
 # the only exception is the MBUS that will try to configure the CLOCK_DOMAIN
 # based on its .csv values, so a check on correctness need to be done
-class DDR4(Peripheral):
+class Ddr4(Peripheral):
 	def __init__(self, base_name: str, addr_ranges_list: Addr_Ranges, clock_domain: str, \
 					   channel: int, father_bus_name: str):
 

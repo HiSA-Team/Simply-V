@@ -30,11 +30,6 @@ IP_LIST_SELECTED  := $(filter ${IP_SELECTION_LIST}, ${IP_LIST_ALL})
 # List of IPs' xci files to import in main Vivado project
 IP_LIST_XCI = $(foreach ip,${IP_LIST},$(shell find ${XILINX_IPS_ROOT} -type f -path "*/${ip}/build/${ip}_prj.srcs/sources_1/ip/${ip}/${ip}.xci"))
 
-tmp:
-	@echo IP_LIST_ALL       ${IP_LIST_ALL}
-	@echo IP_SELECTION_LIST ${IP_SELECTION_LIST}
-	@echo IP_LIST_SELECTED  ${IP_LIST_SELECTED}
-
 #########################
 # Vivado run strategies #
 #########################
